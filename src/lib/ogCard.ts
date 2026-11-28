@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
 import type { CollectionEntry } from 'astro:content';
@@ -50,9 +52,35 @@ export async function cardSource(post: Post): Promise<string | undefined> {
   return undefined;
 }
 
-/** Where a generated card is served; `[...id].jpg.ts` renders it. */
-export function generatedCardPath(post: Post): string {
-  return `/og/${post.id}.jpg`;
+/**
+ * Bump when the encoding below changes, so every card gets a new URL.
+ * Networks cache link-preview images by URL for days, and Post Inspector
+ * re-scraping the page does not always re-fetch an image it already has.
+ */
+const CARD_VERSION = 2;
+
+/** JPEG settings shared by every generated card. */
+export const CARD_JPEG = {
+  quality: 90,
+  // Full-resolution colour. 4:2:0 halves it, which smears saturated edges
+  // (red trunks on green) and compounds with the network's own re-encode.
+  chromaSubsampling: '4:4:4',
+  progressive: true,
+  mozjpeg: true,
+} as const;
+
+/** Short hash of the source bytes and encoding version. */
+function cardHash(source: string): string {
+  return createHash('sha256')
+    .update(String(CARD_VERSION))
+    .update(new Uint8Array(readFileSync(publicFile(source))))
+    .digest('hex')
+    .slice(0, 8);
+}
+
+/** The route param of a generated card: post id plus content hash. */
+export function cardParam(post: Post, source: string): string {
+  return `${post.id}-${cardHash(source)}`;
 }
 
 /**
@@ -61,6 +89,7 @@ export function generatedCardPath(post: Post): string {
  */
 export async function postCard(post: Post): Promise<string> {
   if (post.data.image) return post.data.image;
-  if (await cardSource(post)) return generatedCardPath(post);
+  const source = await cardSource(post);
+  if (source) return `/og/${cardParam(post, source)}.jpg`;
   return DEFAULT_OG_IMAGE;
 }

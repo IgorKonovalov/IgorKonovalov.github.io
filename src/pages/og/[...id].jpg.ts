@@ -1,7 +1,13 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import { getCollection } from 'astro:content';
 import sharp from 'sharp';
-import { OG_CARD_SIZE, cardSource, publicFile } from '../../lib/ogCard';
+import {
+  CARD_JPEG,
+  OG_CARD_SIZE,
+  cardParam,
+  cardSource,
+  publicFile,
+} from '../../lib/ogCard';
 
 /**
  * One JPEG social card per post that has a usable body image and no
@@ -14,7 +20,11 @@ export const getStaticPaths = (async () => {
   for (const post of posts) {
     if (post.data.image) continue;
     const source = await cardSource(post);
-    if (source) paths.push({ params: { id: post.id }, props: { source } });
+    if (source)
+      paths.push({
+        params: { id: cardParam(post, source) },
+        props: { source },
+      });
   }
   return paths;
 }) satisfies GetStaticPaths;
@@ -26,7 +36,7 @@ export const GET: APIRoute = async ({ props }) => {
       fit: 'cover',
       position: 'attention',
     })
-    .jpeg({ quality: 82, progressive: true, mozjpeg: true })
+    .jpeg(CARD_JPEG)
     .toBuffer();
   return new Response(new Uint8Array(card), {
     headers: { 'Content-Type': 'image/jpeg' },
