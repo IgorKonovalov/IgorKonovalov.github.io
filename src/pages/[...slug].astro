@@ -8,6 +8,7 @@ import {
   postSlugParam,
 } from '../lib/postUrl';
 import { localeHome, otherLocale } from '../i18n/ui';
+import { postCard } from '../lib/ogCard';
 
 export async function getStaticPaths() {
   const posts = await getCollection('blog');
@@ -34,6 +35,7 @@ export async function getStaticPaths() {
 
 const { post, switchHref, alternates } = Astro.props;
 const { Content } = await render(post);
+const card = await postCard(post);
 ---
 
 <PostLayout
@@ -41,7 +43,7 @@ const { Content } = await render(post);
   date={post.data.date}
   tags={post.data.tags}
   description={post.data.description}
-  image={post.data.image}
+  image={card}
   switchHref={switchHref}
   alternates={alternates}
 >

@@ -57,9 +57,10 @@ const canonical = canonicalUrl || new URL(Astro.url.pathname, siteUrl).href;
 
 const ogImage = absolute(image);
 const ogImageAlt = imageAlt ?? title ?? siteTitle;
-// Dimensions are only known for the bundled card; a per-post override may be
-// any size, and a wrong width/height is worse than none.
-const isDefaultImage = image === DEFAULT_OG_IMAGE;
+// Dimensions are only known for the bundled card and the generated `/og/`
+// cards; a frontmatter override may be any size, and a wrong width/height is
+// worse than none.
+const isDefaultImage = image === DEFAULT_OG_IMAGE || image.startsWith('/og/');
 
 const hreflangs = alternates
   ? [
