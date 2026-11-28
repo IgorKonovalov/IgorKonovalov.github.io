@@ -118,22 +118,23 @@ Collisions to avoid, one Russian word per concept:
 
 Pick one Russian term per concept, use it everywhere, including Mermaid labels and table rows.
 
-| English              | Use                  | Avoid                            |
-| -------------------- | -------------------- | -------------------------------- |
-| merge (verb)         | влить, слить         | смёржить (only in casual speech) |
-| merged plans         | влитые планы         | смёрженные                       |
-| lock                 | блокировка           | замок                            |
-| preset (DS1)         | пресет               | готовая карта, готовый файл      |
-| superior (quality)   | превосходный         | высокого качества                |
-| spawn (monsters)     | спавн, расстановка   | заселение                        |
-| repair (session)     | починка              | ремонт                           |
-| decision record, ADR | ADR (masc.), решение | «запись о решении»               |
-| claim (by a session) | заявление            | утверждение (when ambiguous)     |
-| evidence             | доказательство       | свидетельства (plural calque)    |
-| spend cap            | лимит трат           | потолок трат                     |
-| allowlist            | список разрешений    | —                                |
-| fast-forward         | перемотать вперёд    | —                                |
-| lane (agent lane)    | линия                | лейн (author, 2026-10-27)        |
+| English              | Use                  | Avoid                             |
+| -------------------- | -------------------- | --------------------------------- |
+| merge (verb)         | влить, слить         | смёржить (only in casual speech)  |
+| merged plans         | влитые планы         | смёрженные                        |
+| lock                 | блокировка           | замок                             |
+| preset (DS1)         | пресет               | готовая карта, готовый файл       |
+| superior (quality)   | превосходный         | высокого качества                 |
+| spawn (monsters)     | спавн, расстановка   | заселение                         |
+| repair (session)     | починка              | ремонт                            |
+| decision record, ADR | ADR (masc.), решение | «запись о решении»                |
+| claim (by a session) | заявление            | утверждение (when ambiguous)      |
+| evidence             | доказательство       | свидетельства (plural calque)     |
+| spend cap            | лимит трат           | потолок трат                      |
+| allowlist            | список разрешений    | —                                 |
+| fast-forward         | перемотать вперёд    | —                                 |
+| lane (agent lane)    | линия                | лейн (author, 2026-10-27)         |
+| belt (item slots)    | панель (из N ячеек)  | пояс, хотбар (author, 2026-11-28) |
 
 Keep untranslated: code identifiers, CLI flags, park reasons (`plan_wrong`), section names quoted
 from files (`Needs you`, `## Close review`), git/CLI jargon a Russian dev uses in English
