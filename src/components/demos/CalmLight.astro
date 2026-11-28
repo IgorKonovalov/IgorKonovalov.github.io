@@ -1,0 +1,103 @@
+---
+// The light wobble in two small screens over the same far slope: per-pixel
+// random rays with a screen history that restarts, against one value per
+// voxel face kept in the world (the voxel engine's calm light).
+// Logic: src/scripts/demos/calm-light.ts and outdoor-slice.ts.
+import '../../styles/viz.css';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const t =
+  lang === 'ru'
+    ? {
+        title: 'Откуда дрожь: история экрана против света в мире',
+        sub: 'Один и тот же дальний склон после обеда, воксель — полтора пикселя. Слева каждый пиксель бросает один случайный луч к солнцу и один в небо и усредняет их со своей историей, а история начинается заново, как только пиксель попадает на другой воксель. Справа у каждой грани вокселя одно значение, и все пиксели читают его.',
+        left: 'слева',
+        right: 'справа',
+        flicker: 'пиксели, у которых свет дрогнул на том же вокселе',
+        move: 'камера движется',
+        jitter: 'джиттер апскейлера',
+        reset: 'Новые холмы',
+        labels: ['история на экране', 'значение в мире'],
+        alt: 'Два одинаковых маленьких вида на освещённый склон с деревьями. Левый рябит в тенях под кронами и на краях теней, правый стоит спокойно.',
+        note: 'Модель упрощена: в движке история жила в нескольких проходах света, и лучей было больше. Плавающий край справа при включённом джиттере — то, что осталось и в движке: пиксель попадает то на один воксель, то на соседний.',
+      }
+    : {
+        title:
+          'Where the wobble came from: screen history against light in the world',
+        sub: 'The same far slope in the afternoon, one voxel per 1.6 pixels. On the left each pixel casts one random ray at the sun and one into the sky, and averages them with its own history, and the history starts again whenever the pixel lands on another voxel. On the right each voxel face has one value, and every pixel reads it.',
+        left: 'left',
+        right: 'right',
+        flicker: 'pixels whose light jumped on the same voxel',
+        move: 'camera moves',
+        jitter: 'upscaler jitter',
+        reset: 'New hills',
+        labels: ['history on the screen', 'value in the world'],
+        alt: 'Two identical small views of a sunlit slope with trees. The left one shimmers in the shade under the crowns and along shadow edges; the right one stays still.',
+        note: 'A simplified model: in the engine the history lived in several light passes, and there were more rays. The edge that still crawls on the right with jitter on is what is left in the engine as well: a pixel lands on one voxel, then on its neighbour.',
+      };
+---
+
+<figure
+  class="viz viz-wide calm-light"
+  data-calm-light
+  data-labels={JSON.stringify(t)}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <div class="cl-heads" aria-hidden="true">
+    <span>{t.labels[0]}</span><span>{t.labels[1]}</span>
+  </div>
+  <canvas width="1040" height="231" role="img" aria-label={t.alt}></canvas>
+  <div class="cl-controls">
+    <p class="cl-counter" aria-live="off"></p>
+    <label><input type="checkbox" data-act="move" checked /> {t.move}</label>
+    <label><input type="checkbox" data-act="jitter" checked /> {t.jitter}</label
+    >
+    <button type="button" data-act="reset">{t.reset}</button>
+  </div>
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .cl-heads {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    margin-bottom: var(--space-1);
+  }
+  .cl-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .cl-counter {
+    margin: 0;
+    flex: 1 1 100%;
+    font-family: var(--font-mono);
+    color: var(--color-text-secondary);
+  }
+</style>
+
+<script>
+  import { calmLight } from '../../scripts/demos/calm-light';
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-calm-light]',
+  )) {
+    calmLight(el);
+  }
+</script>

@@ -1,0 +1,144 @@
+---
+// A day over the hills in a 2D slice: the sun moves with a time slider, and
+// each face is lit by exact rays or by the column map's horizon, the way the
+// voxel engine lights faces far from the camera. Click or drag to dig.
+// Logic: src/scripts/demos/sun-horizon.ts and outdoor-slice.ts.
+import '../../styles/viz.css';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const t =
+  lang === 'ru'
+    ? {
+        title: 'День над холмами: тени по карте столбцов',
+        sub: 'Белая ступенчатая линия — карта столбцов: верх каждого столбца шириной два вокселя. Светлый воздух под ней карта считает закрытым — так видно, что она не знает о пустоте под кронами и в туннеле. Ползунок двигает солнце. Наведите на склон: жёлтая линия — направление на солнце (оно бесконечно далеко, поэтому линии от всех склонов параллельны), белые точки — верхи столбцов, которые прочитала проверка, белая линия — самый крутой из них, горизонт. Если жёлтая линия выше белой, грань на солнце (рамка жёлтая), если ниже — в тени (рамка синяя). Нажмите или проведите — выкопаете яму.',
+        time: 'Время',
+        play: 'Пустить или остановить день',
+        reset: 'Новые холмы',
+        cols: 'показать карту столбцов',
+        modes: ['точные лучи', 'по карте столбцов', 'где они расходятся'],
+        clock: 'время',
+        differ: 'граней на солнце, где способы расходятся',
+        night: 'ночь',
+        alt: 'Срез холмов из вокселей с деревьями и туннелем; солнце идёт по небу, тени от холмов и крон движутся по склонам. Стрелки влево и вправо меняют время.',
+        note: 'Двумерная модель key_horizon.wgsl из движка: ячейка карты — 2 вокселя, 12 обращений к карте на расстояниях от 4 до 256 вокселей, каждое примерно в 1,55 раза дальше предыдущего, потом уточнение ещё по 8 ячейкам. В движке проверка заглядывает до 512 вокселей. Край тени здесь размыт вчетверо шире солнечного диска, чтобы его было видно. Цвета неба — простая смесь, а не модель атмосферы движка.',
+      }
+    : {
+        title: 'A day over the hills: shadows from the column map',
+        sub: 'The white stepped line is the column map: the top of each column two voxels wide. The map counts the pale air under it as covered, so you can see it knows nothing of the space under crowns and in the tunnel. The slider moves the sun. Point at a slope: the yellow line is the direction to the sun (it is infinitely far, so the lines from every slope are parallel), the white dots are the column tops the check read, and the white line is the steepest of them, the horizon. If the yellow line is above the white one, the face is in sun (yellow frame); below it, in shadow (blue frame). Click or drag to dig.',
+        time: 'Time',
+        play: 'Play or pause the day',
+        reset: 'New hills',
+        cols: 'show the column map',
+        modes: ['exact rays', 'column map', 'where they differ'],
+        clock: 'time',
+        differ: 'sunward faces where the two differ',
+        night: 'night',
+        alt: 'A slice of voxel hills with trees and a tunnel; the sun crosses the sky and the shadows of hills and crowns move over the slopes. Left and right arrows change the time.',
+        note: 'A 2D model of the engine’s key_horizon.wgsl: a map cell is 2 voxels, 12 reads at distances from 4 to 256 voxels, each about 1.55 times further than the one before, then a refine over 8 more cells. In the engine the reads go out to 512 voxels. The shadow edge is blurred four times wider than the sun disc here so you can see it. The sky colours are a simple blend, not the engine’s atmosphere.',
+      };
+const values = ['exact', 'horizon', 'diff'];
+---
+
+<figure
+  class="viz viz-wide sun-horizon"
+  data-sun-horizon
+  data-labels={JSON.stringify(t)}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <canvas width="1024" height="512" tabindex="0" role="img" aria-label={t.alt}
+  ></canvas>
+  <div class="sh-controls">
+    <p class="sh-counter" aria-live="polite"></p>
+    <button type="button" data-act="play" aria-label={t.play}>▶</button>
+    <label class="sh-time">
+      {t.time}
+      <input
+        type="range"
+        min="5"
+        max="19"
+        step="0.05"
+        value="9"
+        data-act="time"
+      />
+    </label>
+    <fieldset>
+      {
+        t.modes.map((m, i) => (
+          <label>
+            <input
+              type="radio"
+              name={`sh-mode-${lang}`}
+              value={values[i]}
+              checked={i === 1}
+            />
+            {m}
+          </label>
+        ))
+      }
+    </fieldset>
+    <label><input type="checkbox" data-act="cols" checked /> {t.cols}</label>
+    <button type="button" data-act="reset">{t.reset}</button>
+  </div>
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+    cursor: crosshair;
+    touch-action: none;
+  }
+  canvas:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .sh-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .sh-counter {
+    margin: 0;
+    flex: 1 1 100%;
+    font-family: var(--font-mono);
+    color: var(--color-text-secondary);
+  }
+  .sh-time {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 12rem;
+  }
+  .sh-time input {
+    flex: 1;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-3);
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+</style>
+
+<script>
+  import { sunHorizon } from '../../scripts/demos/sun-horizon';
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-sun-horizon]',
+  )) {
+    sunHorizon(el);
+  }
+</script>
