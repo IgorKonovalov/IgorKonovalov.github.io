@@ -29,5 +29,15 @@ The site counts visits with GoatCounter (no cookies, no consent banner).
   short links show up as LinkedIn anyway; the tag tells which post or slot they came from.
 - To answer "did the teaser bring readers": open the post's page in the dashboard, set the date
   range to the days after publishing, and read its Referrers. The dashboard needs the author's
-  login; the API (`/api/v0/…`) needs an API token from the dashboard settings — ask the author for
-  one rather than guessing numbers.
+  login. For the API, a read-only token is in `~/.config/goatcounter/token` (mode 600, outside the
+  repo). Read it inside the command so it never appears in the conversation:
+
+  ```bash
+  A="Authorization: Bearer $(cat ~/.config/goatcounter/token)"
+  B=https://igorkonovalov.goatcounter.com/api/v0
+  curl -s -H "$A" -H "Content-Type: application/json" "$B/stats/hits?limit=20"   # pages
+  curl -s -H "$A" -H "Content-Type: application/json" "$B/stats/toprefs"         # referrers
+  curl -s -H "$A" -H "Content-Type: application/json" "$B/stats/total"           # totals by day
+  ```
+
+  Never print, echo or commit the token.
