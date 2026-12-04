@@ -313,7 +313,7 @@ const hover = dates.map((d, i) => ({
     fill: var(--color-text-secondary);
   }
   .lc-end {
-    fill: var(--color-text);
+    fill: var(--color-text-primary);
   }
   /* The SVG scales with the figure, so on a phone the 11-unit text would be
      about 5px; double it in viewBox units below 640px. */
@@ -331,7 +331,7 @@ const hover = dates.map((d, i) => ({
     stroke-linecap: round;
   }
   .lc-dot {
-    stroke: var(--color-surface, var(--color-bg));
+    stroke: var(--color-bg-card);
     stroke-width: 2;
   }
   .lc-marker {
@@ -347,7 +347,7 @@ const hover = dates.map((d, i) => ({
     position: absolute;
     top: 0;
     pointer-events: none;
-    background: var(--color-bg);
+    background: var(--color-bg-card);
     border: 1px solid var(--viz-grid);
     border-radius: 4px;
     padding: var(--space-1) var(--space-2);
