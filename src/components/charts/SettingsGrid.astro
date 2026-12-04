@@ -1,0 +1,128 @@
+---
+// The voxel engine's 99 render settings rows as one cell each, grouped by
+// their prefix, coloured by what they do across the five quality profiles.
+// Hover or focus a cell for its name. Data: src/data/pileUp.ts (SETTINGS).
+import '../../styles/viz.css';
+import { SETTINGS } from '../../data/pileUp';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const ru = lang === 'ru';
+
+const kind = (f: string) =>
+  SETTINGS.picks.includes(f) ? 1 : SETTINGS.inert.includes(f) ? 2 : 0;
+const group = (f: string) => (f.includes('.') ? f.split('.')[0] : 'other');
+const order = [
+  'lighting',
+  'look',
+  'color',
+  'lod',
+  'fsr2',
+  'bake',
+  'build',
+  'other',
+];
+const groups = order
+  .map((g) => ({ g, fields: SETTINGS.fields.filter((f) => group(f) === g) }))
+  .filter((x) => x.fields.length > 0);
+
+const counts = [0, 1, 2].map(
+  (k) => SETTINGS.fields.filter((f) => kind(f) === k).length,
+);
+
+const t = ru
+  ? {
+      title: '99 настроек рендера, из них 14 зависят от профиля',
+      sub: 'Одна клетка — одна строка RenderSettings, по группам. Наведите курсор или перейдите с клавиатуры, чтобы увидеть имя.',
+      legend: [
+        `одинаковы во всех профилях (${counts[0]})`,
+        `профиль меняет значение (${counts[1]})`,
+        `ничего не делают при настройках по умолчанию (${counts[2]})`,
+      ],
+      other: 'прочее',
+      note: 'Источник: settings.rs (FIELDS и PROFILE_PICKS) и таблица inert.rs в стенде, на 4 декабря. В inert.rs перечислены только те настройки, бездействие которых стенд проверяет сам, поэтому на деле оранжевых клеток больше.',
+    }
+  : {
+      title: '99 render settings, 14 that differ between profiles',
+      sub: 'One cell per RenderSettings row, by group. Hover or tab to a cell to see its name.',
+      legend: [
+        `the same in every profile (${counts[0]})`,
+        `a profile changes it (${counts[1]})`,
+        `does nothing under the defaults (${counts[2]})`,
+      ],
+      other: 'other',
+      note: 'Source: settings.rs (FIELDS and PROFILE_PICKS) and the testbed’s inert.rs table, as of 4 December. inert.rs lists only the rows the testbed can prove inert, so the real orange count is higher.',
+    };
+const colour = ['var(--viz-empty)', 'var(--viz-1)', 'var(--viz-2)'];
+---
+
+<figure class="viz viz-wide settings-grid">
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <ul class="viz-legend">
+    {
+      t.legend.map((l, i) => (
+        <li>
+          <span
+            class="viz-swatch sg-swatch"
+            style={`background: ${colour[i]}`}
+          />
+          {l}
+        </li>
+      ))
+    }
+  </ul>
+  <div class="sg-groups">
+    {
+      groups.map(({ g, fields }) => (
+        <div class="sg-group">
+          <p class="sg-name">{g === 'other' ? t.other : g}</p>
+          <ul class="sg-cells">
+            {fields.map((f) => (
+              <li
+                class="sg-cell viz-hit"
+                tabindex="0"
+                title={f}
+                aria-label={`${f}: ${t.legend[kind(f)]}`}
+                style={`background: ${colour[kind(f)]}`}
+              />
+            ))}
+          </ul>
+        </div>
+      ))
+    }
+  </div>
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  .sg-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3) var(--space-5);
+  }
+  .sg-name {
+    margin: 0 0 var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+  .sg-cells {
+    display: grid;
+    grid-template-columns: repeat(8, 18px);
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sg-cell,
+  .sg-swatch {
+    width: 18px;
+    height: 18px;
+    border-radius: 3px;
+    border: 1px solid var(--viz-axis);
+  }
+</style>

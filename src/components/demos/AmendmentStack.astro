@@ -1,0 +1,268 @@
+---
+// One night of Plan 0124, commit by commit: the plan file's lines split into
+// its body, its implementation log and its amendments, beside the code lines
+// the plan's phases added. Data: src/data/pileUp.ts (PLAN_0124).
+import '../../styles/viz.css';
+import { PLAN_0124 } from '../../data/pileUp';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const ru = lang === 'ru';
+
+const whoRu: Record<string, string> = {
+  architect: 'архитектор',
+  owner: 'владелец',
+  orchestrator: 'оркестратор',
+  dev: 'dev',
+};
+const whatRu = [
+  'черновик',
+  'одобрен',
+  'поправка, пришедшая из другого плана',
+  'фаза 1: сколько стоит гигантское дерево, по частям',
+  'фаза 2: базовый замер в шести ракурсах',
+  'поправка после замеров фазы 2',
+  'фаза 3: варианты неба и плавный горизонт',
+  'поправка после замеров фазы 3',
+  'фаза 4: ближний свет грузится первым',
+  'поправка после замера загрузок чанков фазы 4',
+  'перезамер: в порог прихода света не уложились',
+  'поправка: прежняя оценка света перечитывается каждый кадр',
+  'фаза 4: задание получает номер, когда его берёт воркер',
+  'решения владельца: порог переписан как 2 033 + 64',
+];
+const atRu = (s: string) => s.replace('Dec', 'дек');
+
+const rows = PLAN_0124.map((r, i) => ({
+  ...r,
+  at: ru ? atRu(r.at) : r.at,
+  who: ru ? whoRu[r.who] : r.who,
+  what: ru ? whatRu[i] : r.what,
+}));
+const top = Math.max(
+  ...PLAN_0124.map((r) => Math.max(r.plan + r.log + r.amend, r.code)),
+);
+
+const t = ru
+  ? {
+      title: 'Одна ночь плана 0124',
+      sub: 'Двигайте ползунок по коммитам ветки plan-0124. Верхняя полоса — файл плана, нижняя — строки кода (с тестами), которые добавили его фазы. Масштаб у полос общий.',
+      parts: ['тело плана', 'журнал реализации', 'поправки'],
+      code: 'код фаз',
+      file: 'файл плана',
+      lines: 'строк',
+      slider: 'Коммит',
+      note: 'Источник: git log ветки plan-0124 в репозитории движка. Разделы поправок — заголовки «Amended» в файле плана.',
+    }
+  : {
+      title: 'One night of Plan 0124',
+      sub: 'Move the slider through the commits on branch plan-0124. The top bar is the plan file, the bottom one the code lines (tests included) its phases added. Both bars share one scale.',
+      parts: ['plan body', 'implementation log', 'amendments'],
+      code: 'phase code',
+      file: 'plan file',
+      lines: 'lines',
+      slider: 'Commit',
+      note: 'Source: git log of branch plan-0124 in the engine repository. Amendments are the “Amended” headings in the plan file.',
+    };
+---
+
+<figure
+  class="viz viz-wide amendment-stack"
+  data-amendment-stack
+  data-rows={JSON.stringify(rows)}
+  data-top={top}
+  data-lines={t.lines}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <ul class="viz-legend">
+    {
+      t.parts.map((p, i) => (
+        <li>
+          <span class="viz-swatch" style={`background: var(--viz-${i + 1})`} />
+          {p}
+        </li>
+      ))
+    }
+    <li>
+      <span class="viz-swatch" style="background: var(--viz-axis)"></span>{
+        t.code
+      }
+    </li>
+  </ul>
+
+  <div class="as-bars">
+    <span class="as-label">{t.file}</span>
+    <span class="as-track">
+      <span class="as-stack" data-file>
+        <span class="as-seg" style="background: var(--viz-1)"></span>
+        <span class="as-seg" style="background: var(--viz-2)"></span>
+        <span class="as-seg" style="background: var(--viz-3)"></span>
+      </span>
+      <span class="as-value" data-file-value></span>
+    </span>
+    <span class="as-label">{t.code}</span>
+    <span class="as-track">
+      <span class="as-stack"
+        ><span class="as-seg" data-code style="background: var(--viz-axis)"
+        ></span></span
+      >
+      <span class="as-value" data-code-value></span>
+    </span>
+  </div>
+
+  <p class="as-commit" aria-live="polite">
+    <span data-at></span> · <span data-who></span> · <span data-what></span>
+  </p>
+  <input
+    type="range"
+    min="0"
+    max={rows.length - 1}
+    value={rows.length - 1}
+    step="1"
+    aria-label={t.slider}
+    data-slider
+  />
+
+  <p class="viz-note">{t.note}</p>
+
+  <details class="viz-data">
+    <summary>{ru ? 'Показать числа' : 'Show the numbers'}</summary>
+    <table>
+      <thead>
+        <tr
+          ><th></th><th>{t.parts[0]}</th><th>{t.parts[1]}</th><th
+            >{t.parts[2]}</th
+          ><th>{t.code}</th></tr
+        >
+      </thead>
+      <tbody>
+        {
+          rows.map((r) => (
+            <tr>
+              <>
+                <td>
+                  {r.at}, {r.who}
+                </td>
+                <td>{r.plan}</td>
+                <td>{r.log}</td>
+                <td>{r.amend}</td>
+                <td>{r.code}</td>
+              </>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .as-bars {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--space-2) var(--space-3);
+    align-items: center;
+  }
+  .as-label {
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+  }
+  .as-track {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .as-stack {
+    display: flex;
+    gap: 2px;
+    height: 18px;
+    width: calc((100% - 7rem) * var(--p, 0));
+    transition: width 0.25s;
+  }
+  .as-seg {
+    height: 100%;
+    border-radius: 0 4px 4px 0;
+    transition: flex-grow 0.25s;
+  }
+  .as-value {
+    white-space: nowrap;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .as-commit {
+    margin: var(--space-3) 0 var(--space-1);
+    font-size: var(--text-sm);
+    min-height: 2.6em;
+  }
+  [data-at] {
+    font-family: var(--font-mono);
+  }
+  [data-slider] {
+    width: 100%;
+  }
+</style>
+
+<script>
+  interface Row {
+    at: string;
+    who: string;
+    what: string;
+    plan: number;
+    log: number;
+    amend: number;
+    code: number;
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>(
+    '[data-amendment-stack]',
+  )) {
+    const rows: Row[] = JSON.parse(fig.dataset.rows ?? '[]');
+    const top = Number(fig.dataset.top);
+    const lines = fig.dataset.lines ?? '';
+    const slider = fig.querySelector<HTMLInputElement>('[data-slider]');
+    const file = fig.querySelector<HTMLElement>('[data-file]');
+    const code = fig.querySelector<HTMLElement>('[data-code]');
+    const fileValue = fig.querySelector<HTMLElement>('[data-file-value]');
+    const codeValue = fig.querySelector<HTMLElement>('[data-code-value]');
+    const at = fig.querySelector<HTMLElement>('[data-at]');
+    const who = fig.querySelector<HTMLElement>('[data-who]');
+    const what = fig.querySelector<HTMLElement>('[data-what]');
+    if (
+      !slider ||
+      !file ||
+      !code ||
+      !fileValue ||
+      !codeValue ||
+      !at ||
+      !who ||
+      !what
+    ) {
+      throw new Error('amendment-stack: the figure is missing a part');
+    }
+    const segs = [...file.querySelectorAll<HTMLElement>('.as-seg')];
+    const codeStack = code.parentElement as HTMLElement;
+
+    const show = () => {
+      const r = rows[Number(slider.value)];
+      const total = r.plan + r.log + r.amend;
+      file.style.setProperty('--p', String(total / top));
+      [r.plan, r.log, r.amend].forEach((v, i) => {
+        segs[i].style.flex = `${v} 0 0`;
+        segs[i].title = `${v} ${lines}`;
+      });
+      codeStack.style.setProperty('--p', String(r.code / top));
+      code.style.flex = r.code > 0 ? '1 0 0' : '0 0 0';
+      fileValue.textContent = `${total.toLocaleString()} ${lines}`;
+      codeValue.textContent = `${r.code.toLocaleString()} ${lines}`;
+      at.textContent = r.at;
+      who.textContent = r.who;
+      what.textContent = r.what;
+    };
+    slider.addEventListener('input', show);
+    show();
+  }
+</script>

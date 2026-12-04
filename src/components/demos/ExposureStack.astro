@@ -1,0 +1,301 @@
+---
+// Seventeen fields against one number: the voxel engine's auto exposure
+// patch stack, step by step, beside the owner's "compensate half as much".
+// Logic: src/scripts/demos/exposure-stack.ts.
+import '../../styles/viz.css';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const t =
+  lang === 'ru'
+    ? {
+        title: 'Семнадцать полей против одного числа',
+        sub: 'Шесть мест, от солнечного луга до пещеры. Квадрат показывает, насколько светлым место выходит на экране, подпись — насколько открылся «глаз» автоэкспозиции. В первой панели — стопка заплаток, по шагу за раз. Во второй — один ползунок: глаз компенсирует только часть разницы в яркости.',
+        left: 'Стопка заплаток',
+        right: 'Одна настройка',
+        prev: '← Назад',
+        next: 'Следующая заплатка →',
+        labels: {
+          places: [
+            'солнечный луг',
+            'тень от дерева',
+            'лесная подстилка',
+            'тоннель в полдень',
+            'пещера',
+            'фонарь у стены',
+          ],
+          opens: 'открыт на {n} EV',
+          locale: 'ru-RU',
+          blown: 'пересвечено',
+          stepOf: 'шаг {i} из {n}',
+          strength: 'k = {k}: глаз открывается на долю k от полной компенсации',
+          fieldsWord: 'полей',
+          steps: [
+            {
+              title: 'глаз компенсирует полностью',
+              text: 'Каждое место выходит одинаково серым: тень днём такая же светлая, как луг, а пещера — как полдень. Фонарь у стены пересвечен.',
+              fields: 10,
+            },
+            {
+              title: '+ якорь по небу (план 0094)',
+              text: 'Пока в кадре есть небо, глаз открывается не больше чем на 4 EV. Тень починена, но настоящие тёмные места проваливаются в черноту.',
+              fields: 11,
+            },
+            {
+              title: '+ отпускать по доле неба в кадре',
+              text: 'Где неба в кадре мало, якорь отпускает. Пещера снова видна, но лесная подстилка неба почти не видит и опять светится как луг.',
+              fields: 12,
+            },
+            {
+              title: '+ небо над полом, со сглаживанием (ADR-0081)',
+              text: 'Якорь держится и по небу над полом. Лес починен. Но тоннель в полдень теперь открывается до упора.',
+              fields: 14,
+            },
+            {
+              title: '+ подъём',
+              text: 'Днём тёмное место открывается не больше чем на L EV выше якоря. Тоннель починен. Фонарь всё ещё пересвечен.',
+              fields: 15,
+            },
+            {
+              title: '+ защита светов',
+              text: 'Глаз прикрывается, чтобы яркие пиксели не выгорали. Фонарь спасён, а стена рядом с ним провалилась в темноту.',
+              fields: 16,
+            },
+            {
+              title: '+ предел оттяжки',
+              text: 'Защита светов может прикрыть глаз не больше чем на K EV. Каждый шаг чинил следствие одного решения: «глаз компенсирует полностью».',
+              fields: 17,
+            },
+          ],
+        },
+        min: 'нисколько',
+        max: 'полностью',
+        rightNote:
+          '9 полей: ключ, опорная точка, сила, минимум, максимум, три постоянных времени, предел скорости.',
+        note: 'Набросок, а не код движка: насколько открывается глаз на шагах стопки, подобрано вручную по описанию из ревью от 4 декабря, а не посчитано. При k = 0,5 место на 8 EV темнее луга открывается на 4 EV — там, где сегодня стоит потолок якоря, поэтому большая часть стопки просто перестаёт срабатывать. Фонарь у самой стены может пересветиться и без стопки; это решится у экрана.',
+        kLabel: 'сила компенсации',
+      }
+    : {
+        title: 'Seventeen fields against one number',
+        sub: 'Six places, from a sunlit meadow to a cave. The square shows how bright the place ends up on screen, the caption how far the auto exposure’s “eye” opened. In the first panel, the patch stack, one step at a time. In the second, one slider: the eye opens by a share of how dark the place is.',
+        left: 'The patch stack',
+        right: 'One strength',
+        prev: '← Back',
+        next: 'Next patch →',
+        labels: {
+          places: [
+            'sunlit meadow',
+            'shade of a tree',
+            'forest floor',
+            'tunnel at noon',
+            'cave',
+            'lamp by a wall',
+          ],
+          opens: 'open {n} EV',
+          locale: 'en-US',
+          blown: 'blown out',
+          stepOf: 'step {i} of {n}',
+          strength: 'k = {k}: the eye opens k × the darkness',
+          fieldsWord: 'fields',
+          steps: [
+            {
+              title: 'the eye compensates in full',
+              text: 'Every place comes out the same grey: shade by day is as bright as the meadow, the cave as bright as noon. The lamp by the wall is blown out.',
+              fields: 10,
+            },
+            {
+              title: '+ sky anchor (Plan 0094)',
+              text: 'While the frame holds a sky, the eye opens 4 EV at most. Shade is fixed, but real dark places are crushed to black.',
+              fields: 11,
+            },
+            {
+              title: '+ release by the sky in view',
+              text: 'Where little sky is in view, the anchor lets go. The cave is visible again, but the forest floor sees almost no sky and glows like the meadow again.',
+              fields: 12,
+            },
+            {
+              title: '+ sky over the floor, smoothed (ADR-0081)',
+              text: 'The anchor also holds by the sky overhead. The forest is fixed. But the tunnel at noon now opens all the way.',
+              fields: 14,
+            },
+            {
+              title: '+ lift',
+              text: 'By day, a dark place opens at most L EV over the anchor. The tunnel is fixed. The lamp is still blown out.',
+              fields: 15,
+            },
+            {
+              title: '+ highlight protection',
+              text: 'The eye closes so bright pixels do not burn out. The lamp is saved, and the wall next to it drops into the dark.',
+              fields: 16,
+            },
+            {
+              title: '+ pull bound',
+              text: 'Highlight protection may close the eye by K EV at most. Every step fixed a consequence of one decision: “the eye compensates in full”.',
+              fields: 17,
+            },
+          ],
+        },
+        min: 'not at all',
+        max: 'in full',
+        rightNote:
+          '9 fields: key, pivot, strength, min, max, three time constants, rate cap.',
+        note: 'A sketch, not the engine’s code: the openings for the steps of the stack are set by hand to follow the 4 December review’s story, not simulated. At k = 0.5 a place 8 EV darker than the meadow opens 4 EV, which is where the anchor’s ceiling sits today, so most of the stack never gets asked for. A lamp right at a wall may still blow out without it; the window will decide.',
+        kLabel: 'compensation strength',
+      };
+---
+
+<figure
+  class="viz viz-wide exposure-stack"
+  data-exposure-stack
+  data-labels={JSON.stringify(t.labels)}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+
+  <div class="xs-panels">
+    <section class="xs-panel" aria-label={t.left}>
+      <p class="xs-head">
+        <span>{t.left}</span>
+        <span class="xs-count" data-fields></span>
+      </p>
+      <div class="xs-tiles" data-tiles="stack" aria-live="polite"></div>
+      <p class="xs-step" data-step-title></p>
+      <p class="xs-text" data-step-text></p>
+      <div class="xs-controls">
+        <button type="button" data-act="prev">{t.prev}</button>
+        <button type="button" data-act="next">{t.next}</button>
+      </div>
+    </section>
+
+    <section class="xs-panel" aria-label={t.right}>
+      <p class="xs-head">
+        <span>{t.right}</span>
+        <span class="xs-count">9 {t.labels.fieldsWord}</span>
+      </p>
+      <div class="xs-tiles" data-tiles="strength"></div>
+      <p class="xs-step" data-k></p>
+      <label class="xs-slider">
+        <span>{t.min}</span>
+        <input
+          type="range"
+          min="0"
+          max="100"
+          value="50"
+          step="5"
+          data-act="k"
+          aria-label={t.kLabel}
+        />
+        <span>{t.max}</span>
+      </label>
+      <p class="xs-text">{t.rightNote}</p>
+    </section>
+  </div>
+
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  .xs-panels {
+    display: grid;
+    gap: var(--space-6, 2rem);
+  }
+  @media (min-width: 768px) {
+    .xs-panels {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .xs-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0 0 var(--space-2);
+    font-weight: 600;
+  }
+  .xs-count {
+    font-family: var(--font-mono);
+    font-weight: 400;
+    color: var(--color-text-secondary);
+  }
+  .xs-tiles {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-2);
+  }
+  .xs-tiles :global(.xs-tile) {
+    min-width: 0;
+  }
+  .xs-tiles :global(.xs-swatch) {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 4px;
+    border: 1px solid var(--viz-grid);
+    transition: background-color 0.3s;
+  }
+  .xs-tiles :global(.xs-spot) {
+    position: absolute;
+    right: 18%;
+    top: 22%;
+    width: 22%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 1px solid var(--viz-axis);
+  }
+  .xs-tiles :global(.xs-blown) {
+    box-shadow: 0 0 0 3px var(--viz-2);
+  }
+  .xs-tiles :global(.xs-name),
+  .xs-tiles :global(.xs-open) {
+    margin: var(--space-1) 0 0;
+    font-size: var(--text-xs, 0.75rem);
+    line-height: var(--leading-tight);
+  }
+  .xs-tiles :global(.xs-name),
+  .xs-tiles :global(.xs-open) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .xs-tiles :global(.xs-open) {
+    font-family: var(--font-mono);
+    color: var(--color-text-secondary);
+    margin-top: 0;
+  }
+  .xs-step {
+    margin: var(--space-3) 0 var(--space-1);
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+  }
+  .xs-text {
+    margin: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-secondary);
+    min-height: 3.5em;
+  }
+  .xs-controls {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  .xs-slider {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
+    margin: var(--space-2) 0;
+  }
+  .xs-slider input {
+    flex: 1;
+  }
+</style>
+
+<script>
+  import { exposureStack } from '../../scripts/demos/exposure-stack';
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-exposure-stack]',
+  )) {
+    exposureStack(el);
+  }
+</script>

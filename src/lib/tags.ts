@@ -45,6 +45,14 @@ export const TAGS = {
       ru: 'Как моя работа изменилась от скрам-команды к двум разработчикам с AI-агентами и чего это стоило: личная история в четырёх постах.',
     },
   },
+  'agent-harness': {
+    kind: 'series',
+    label: { en: 'The agent harness', ru: 'Агентная обвязка' },
+    description: {
+      en: 'How I run projects with a team of coding agents: the plans, skills, gates and conductors, and where the approach breaks.',
+      ru: 'Как я веду проекты командой агентов: планы, навыки, гейты и дирижёры — и где этот подход ломается.',
+    },
+  },
   agents: {
     kind: 'topic',
     label: { en: 'AI agents', ru: 'AI-агенты' },

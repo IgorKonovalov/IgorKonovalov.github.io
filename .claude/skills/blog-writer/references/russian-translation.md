@@ -232,3 +232,10 @@ twin (author, 2026-11-11); «чуть-чуть» counts as reduplication — use
 - **bar** (an acceptance threshold) → «порог» («порог приёмки» on first use, with a gloss: the
   number a plan must reach to count as done); «пройти порог», «уложиться в порог». Never «планка»
   («Каждая планка, которую предлагали агенты» — "what bar?").
+
+### 10. Author corrections, 2026-12-04 (`2026-12-04-Nobody_Reads_79000_Words_A_Day`)
+
+| English                          | Avoid                                        | Use                                                         |
+| -------------------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| testbed (the fly-through app)    | тестбед («странное слово», author)           | стенд — as in all earlier voxel posts; gloss once if needed |
+| rows the testbed can prove inert | про которые тестбед умеет доказать, что они… | настройки, бездействие которых стенд проверяет сам          |

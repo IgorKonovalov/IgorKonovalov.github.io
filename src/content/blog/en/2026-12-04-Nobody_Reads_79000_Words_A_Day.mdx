@@ -1,0 +1,408 @@
+---
+title: 'Nobody reads 79,000 words a day'
+date: 2026-12-04
+tags: ['agent-harness', 'agents', 'workflow']
+description: 'Verbosity is the key problem of code and documentation written by agents: chaos grows unnoticed until the project cannot be maintained. Seven weeks into a voxel engine built by a team of agents, how documents, settings and dormant code piled up one reasonable rule at a time, what outside research says, and why no harness, however good, works without a person in it.'
+---
+
+import Mermaid from '../../../components/Mermaid.astro';
+import LineChart from '../../../components/charts/LineChart.astro';
+import BarChart from '../../../components/charts/BarChart.astro';
+import Timeline from '../../../components/charts/Timeline.astro';
+import SettingsGrid from '../../../components/charts/SettingsGrid.astro';
+import ExposureStack from '../../../components/demos/ExposureStack.astro';
+import AmendmentStack from '../../../components/demos/AmendmentStack.astro';
+import {
+  DAYS,
+  DOCS_KWORDS,
+  PLANS_INDEX_WORDS,
+  AMEND_SECTIONS,
+  FLAGS,
+  WEEKS,
+  RULES_DAYS,
+  RULES_WORDS,
+  READING,
+  LIGHT_AGAIN,
+} from '../../../data/pileUp';
+
+In [July](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) I described how I run a project with a team of agents: numbered plans, decision records, specialist skills, a fresh session for every review, guardrails in code. Since then a lot of people have used that post. Colleagues come and tell me they copied the plans, or the review step, or the whole thing. I gave several workshops about it, at EPAM and for a client's team. So I feel I owe a post about where it breaks.
+
+Because it does break, quietly, the way an old apartment fills up: every thing you bring in has a reason, and one day you cannot walk to the window.
+
+With agents the things are words. The key problem of code and documentation written by agents is verbosity. Writing costs an agent almost nothing, so it writes a lot: one more section, one more setting, one more amendment, one more flag, one more rule. Each is reasonable. Nobody reads all of it, so nobody sees the chaos grow, until the project can no longer be maintained, neither by me nor by the agents, who read all of it again on every run.
+
+No harness stops this by itself, however well it is tuned and however perfect it looks. Left without a person's attention, the project slowly degrades. After these seven weeks I think that is inevitable.
+
+It happened to [svet](/projects/2026/11/28/voxel_engine_svet_goes_outside/), my voxel engine. The engine itself is fine: hills, forests, caves, creatures that climb walls, version 0.96 today. What filled up was everything around it, and part of the engine too. I saw it this morning.
+
+## This morning
+
+The exposure in the engine moved too hard. You walk from a sunlit meadow under trees, and the picture swings: the shade becomes as bright as the meadow, then something overcorrects. I asked for it to be softer, and I described what I wanted in one sentence: compensate half as much. Where the eye now opens 3 stops, let it open 1.5. Dark places should read darker.
+
+The agents took this and put it in the backlog as a chore: add my strength as one more setting, default 1, keep everything else. I caught it before approving it, and looked at what "everything else" was.
+
+The auto exposure model had **17 fields**. Nine of them existed only to limit how far the eye opens. Each one was added to fix a side effect of the one before it. Full compensation over-opened shade by day, so a sky anchor capped it. The cap crushed real dark places, so the anchor started to release by how much sky is in view. A forest floor sees little sky, so it also holds by the sky over the floor, and that value is smoothed in time. The release over-opened a tunnel at noon, so a lift bounds it. Lamps blew out, so highlight protection caps the eye. That pulled too far near a lit wall, so the pull is bounded. My one sentence would have been field number 18.
+
+I didn't feel anything special about it. Code is professional work: I saw a problem and went to fix it.
+
+<ExposureStack />
+
+Every patch was correct. Each one has a plan, a decision record, a test and a reading behind it. And all seven patches, nine fields between them, are consequences of one early decision, "the eye compensates in full", which nobody went back to. My half-as-much is nothing clever. It is what you say when you don't know the history and simply look at the picture.
+
+So I wrote back something like: "any other things that we overcomplicate? I want independent review on overcomplication." Three agents that wrote none of the code went through the repository, one on the engine, one on the process, one on the documents. Their reviews are [in the public repository](https://github.com/IgorKonovalov/Svet/tree/main/docs/reviews), dated today. A fourth one looked at why three long tests had been red for days without anyone noticing. The numbers below are theirs, re-measured.
+
+## What I had noticed before
+
+The way I work with the engine, I mostly read two things: the short summary on top of each plan, and the questions the agents put to me. The rest is for the agents. And from time to time a plan reaches a phase that needs me at the screen. I call these windows: the engine opens on my monitor with two or three variants, I fly around and say which one is right. In the [November post](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/) I wrote that this is exactly the place where the agents stop and a person has to move the work on.
+
+A few days ago I noticed that these windows came less often, and that the changes in them were smaller. The agents were busy all the time. Lanes were running (a lane is one plan being built in its own copy of the repository), plans were closing, documentation grew. But what reached my eyes was less and less. And the documentation itself I could no longer read, even if I wanted to.
+
+## The work never slowed down
+
+I expected to find a slowdown. It is not there.
+
+<BarChart
+  title="Plans closed per week"
+  sub="A plan is closed when its file moves to docs/plans/done on main. Weeks start on Friday, 16 October."
+  series={[{ name: 'plans closed' }]}
+  rows={WEEKS.map((w) => ({ label: w.label, values: [w.closed] }))}
+  table={false}
+/>
+
+The first week is the bootstrap, when the base engine went up in a few days. After that the curve moves around but does not fall: 19, 12 and 16 plans closed in the last three weeks. Week by week, the median plan took one to three days from draft to close. If you measure an agent team by the usual meters, plans closed and releases made, the last weeks looked as good as any.
+
+<BarChart
+  title="Documentation words added per closed plan"
+  sub="Net words added to docs/ in a week, divided by the plans closed that week. Thousands of words. A week with few closes, like 6–12 Nov, jumps for that reason alone."
+  series={[{ name: 'thousand words per plan' }]}
+  rows={WEEKS.map((w) => ({ label: w.label, values: [w.kWordsPerPlan] }))}
+  unit="k"
+  table={false}
+/>
+
+Two to three times more paper per plan, depending on whether you count the bootstrap week.
+
+And the plans kept going back to the same place. Plans about making the light hold still, or fixing what that work broke, came back in six weeks out of seven. In the sixth week they were nine plans out of twelve.
+
+<BarChart
+  title="Closed plans that went back to the light"
+  sub="Plans whose subject is light or exposure that would not hold still, and the fixes and costs that work brought. New light features are not counted. Classified by hand from the plan titles."
+  series={[{ name: 'back to the light' }, { name: 'everything else' }]}
+  rows={WEEKS.map((w, i) => ({
+    label: w.label,
+    values: [LIGHT_AGAIN[i], w.closed - LIGHT_AGAIN[i]],
+  }))}
+  stacked
+/>
+In the same time, five plans for the far field, water, clouds, weather and the
+night sky were approved and opened, and they have been open for 44 days. The
+last week also brought real new things, bloom, overgrowth, tree variety, a frame
+profiler, so it is not a clean picture of circles either. But one subsystem kept
+pulling the work back, and the features that were supposed to come next kept
+waiting.
+
+Activity stayed high, or even grew. The return per unit of activity fell. From inside you don't see the second, because every day something closes.
+
+## 79,000 words a day
+
+<LineChart
+  title="Words in docs/"
+  sub="Thousands of words in all markdown under docs/, at the last commit on main each day."
+  dates={DAYS}
+  series={[{ name: 'thousand words', values: DOCS_KWORDS }]}
+  markers={[{ at: '2026-11-19', label: '1.42M' }]}
+  unit="k"
+/>
+
+From the morning of 20 November to today, documentation grew from 1.42 million words to 2.53 million, about 79,000 words a day. At a normal reading speed that is five and a half hours a day of nothing but reading. Nobody was supposed to read it all. I read summaries and questions; the agents read what their skill tells them to.
+
+An agent starts every session from nothing. Whatever it must know, it reads, every time. So you pay for the length of a document again on every run of every agent that reads it, not once when it is written. Before this morning, an architect session read about 53,000 words before it even started on its task: the rules, its own skill, the roadmap, the backlog, the plans index, the non-functional requirements. A dev agent on Plan 0033, the far field, read about 62,000: the rules, the plan itself and the nine decision records it points to.
+
+<BarChart
+  title="What an agent reads before it starts"
+  sub="Words, before and after this morning's cut. Rules = CLAUDE.md, the memory index and the agent's skill."
+  series={[
+    { name: 'rules' },
+    { name: 'roadmap + backlog' },
+    { name: 'plans index' },
+    { name: 'plan + its ADRs, NFRs' },
+  ]}
+  rows={[
+    {
+      label: 'architect, before',
+      values: [
+        READING.architect.before.rules,
+        READING.architect.before.roadmap + READING.architect.before.backlog,
+        READING.architect.before.plansIndex,
+        READING.architect.before.nfr,
+      ],
+    },
+    {
+      label: 'architect, after',
+      values: [
+        READING.architect.after.rules,
+        READING.architect.after.roadmap + READING.architect.after.backlog,
+        READING.architect.after.plansIndex,
+        READING.architect.after.nfr,
+      ],
+    },
+    {
+      label: 'dev on Plan 0033, before',
+      values: [
+        READING.dev0033.before.rules,
+        0,
+        0,
+        READING.dev0033.before.plan + READING.dev0033.before.adrs,
+      ],
+    },
+    {
+      label: 'dev on Plan 0033, after',
+      values: [
+        READING.dev0033.after.rules,
+        0,
+        0,
+        READING.dev0033.after.plan + READING.dev0033.after.adrs,
+      ],
+    },
+  ]}
+  stacked
+/>
+
+Some of it is the price of working with agents at all: they need the context, and the plans are where it lives. Some of it is just volume nobody pruned. The architect's reading came down by a fifth this morning, almost all of it from one file. The dev's barely moved: Plan 0033 is still 2,144 lines long.
+
+### The one-minute view
+
+That one file is `docs/plans/README.md`, the index of all plans. It described itself as "the one-minute view" of the project.
+
+<LineChart
+  title="The plans index, “the one-minute view”"
+  sub="Words in docs/plans/README.md at the last commit on main each day."
+  dates={DAYS}
+  series={[{ name: 'words', values: PLANS_INDEX_WORDS }]}
+  markers={[{ at: '2026-11-10', label: 'leaves its plateau' }]}
+/>
+
+For three weeks it held at under 2,000 words. Then it started to grow, and by this morning it was 11,719 words. Its line "next free number", which should hold one number, was a single sentence of 592 words: it listed which numbers were reserved, by which lane, for which draft, and why the previous reservation had moved. Each addition was made by an agent that needed to record something true, and each was correct. Nobody reads a 592-word sentence to learn a number. An agent does, every session.
+
+This morning it went to 1,444 words. Nothing was lost: the details live in the plans themselves.
+
+## How it piles up
+
+The reviews describe seven mechanisms. I agreed with each of them when it appeared, and some of them I wrote myself.
+
+**Options are never removed.** On 12 November, after a session at the screen where I picked one of several light variants, I said that the variants I did not pick could stay as render settings, "because they cost nothing when off". This was my rule. It sounded efficient: the work is done, the code is tested, why throw it away. It was never written into the skills; it lived in the orchestrator's memory and went into prompts from there. On 17 November, when the settings first got one table, it had 71 rows. Today it has 99.
+
+<SettingsGrid />
+
+The five quality profiles vary 14 of them. The other 85 have the same value in every profile. Some do nothing at all under the defaults, and the testbed (the app we run and check the engine in) now has a table and a test whose only job is to say which settings do nothing. And "costs nothing when off" turned out to be false. By the engine review's reading, about 600 of the 2,084 lines in the light shaders run only under non-default settings, and three pieces of GPU work run by default and reach no pixel. They cost GPU time under the defaults, for variants I rejected.
+
+**Precision before the eye.** Plans have phases with "done when" conditions, and the conditions have numbers. We call such a number a bar: what a phase must hit to count as done. For a cache or a loader that is good. For a plan whose real question is "does it look right" it was a trap, and the process review put it in one sentence: _"a look-driven plan carries numeric bars and stop rules before the owner's window, the bars miss, an architect amendment restates them, and the window then decides by eye anyway."_
+
+**Amendments are stacked, not edited.** When a plan changed, the change was appended at the end as a new section, "Amended" with a date. The history stays visible, which feels honest. But every fresh agent then reads the original phase, then the amendment that changes it, then the amendment that changes that one. Phase 6 of Plan 0033 is written three times in the same file.
+
+<LineChart
+  title="Amendment sections across all plans"
+  sub="Headings “Amended …” or “Re-read …” in plan files, at the last commit on main each day."
+  dates={DAYS}
+  series={[{ name: 'sections', values: AMEND_SECTIONS }]}
+  markers={[{ at: '2026-11-25', label: '25–28 Nov' }]}
+/>
+
+The clearest knee in all the data: 29 sections on 25 November, 107 three days later.
+
+**The same fact at every stop.** One decision appears in the backlog, in the context of a decision record, in the decision itself, in the plan's summary, in the phase text and in the budgets. Six copies, six places to update, and they drift apart.
+
+**One-off instruments stay.** To answer one question a plan builds a reading: a flag that runs a measurement at six camera poses, for example. The plan closes, the flag stays in the testbed. The testbed now has 247 flags, and it grew by about five a day from the first day, with no pause.
+
+<LineChart
+  title="Command-line flags of the testbed"
+  sub="Distinct “--flag” strings in the fly-through app’s source, at the last commit on main each day."
+  dates={DAYS}
+  series={[{ name: 'flags', values: FLAGS }]}
+/>
+
+Of everything in the four reviews, this surprised me most. There is no knee here: the flags came gradually. The testbed app is now 53 thousand lines of code, more than the renderer it exists to test, which is 40 thousand. It has been larger since 20 October, the fifth day.
+
+**Ceremony per plan.** Every closed plan got a version bump, a changelog entry and a release. With 31 plans closed since 20 November, that is a release about twice a day, each with its own round of documentation.
+
+**A guard that runs on nothing.** The engine has a tier of 143 long tests, the "soak" tier, too slow for every change. On 1 December it came off CI, and no schedule replaced it. Three of those tests went red somewhere between 30 November and 3 December, the re-planted forest is the main suspect, and nobody saw it until an agent ran them by accident on the evening of 3 December. Even then the verdict for all three was "we can't tell without a reading". The 1 December review had predicted exactly this: with the weekly run gone, "nothing will say so".
+
+Each of these has a reason: precision helps, history is honest, finished work is a pity to throw away, and slow tests should not block every change.
+
+<Mermaid
+  code={`flowchart TB
+    A["An exact bar on a noisy number"] --> B["The bar misses"]
+    B --> C["An architect appends an amendment"]
+    C --> D["The plan gets longer"]
+    G["The window picks one variant"] --> H["The others stay as settings, 'free when off'"]
+    H --> I["More settings, shader code, tests, docs"]
+    D --> E["Every fresh agent reads more before it starts, every time"]
+    I --> E
+    J(["A person asks: why is this so complicated?"]) -. removes .-> E`}
+/>
+
+Nothing inside either chain removes anything.
+
+## Two circles
+
+### The light that came back
+
+The cleanest circle in this project is the screen history of the light: each pixel averages its light over the last frames, so the noise of random rays calms down. In [November](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/) I wrote about six plans turning one dial, the length of this history, and in [the last engine post](/projects/2026/11/28/voxel_engine_svet_goes_outside/) about the wobble it caused.
+
+<Timeline
+  title="The light pass's screen history"
+  sub="From the decision records and plans in the engine repository."
+  groups={['in', 'replaced or switched off', 'removed']}
+  events={[
+    {
+      when: '27 Oct',
+      what: 'Glowing rock lights the cave through a long screen history',
+      detail: 'ADR-0036',
+      group: 0,
+    },
+    {
+      when: '4–5 Nov',
+      what: 'Replaced: light is baked per chunk instead',
+      detail: 'ADR-0043, ADR-0046',
+      group: 1,
+    },
+    {
+      when: '17 Nov',
+      what: 'Brought back for the sky, “where the bake is stale”',
+      detail: 'ADR-0070, Plan 0086: 3,511 lines, 11 amendments',
+      group: 0,
+    },
+    {
+      when: '19–21 Nov',
+      what: 'Two plans tune it; both pass their bars, and I see no change at either window',
+      detail: 'Plans 0094, 0095',
+      group: 0,
+    },
+    {
+      when: '21 Nov',
+      what: 'At the screen: “with it wobble worsens”',
+      detail: 'ADR-0082',
+      group: 1,
+    },
+    {
+      when: '24 Nov',
+      what: 'Off by default, kept as a setting',
+      detail:
+        '16 of the Lighting struct’s 40 fields, most of the light pass’s code',
+      group: 1,
+    },
+    {
+      when: '4 Dec',
+      what: 'Proposed for removal',
+      detail: 'ADR-0109, Plan 0133',
+      group: 2,
+    },
+  ]}
+/>
+
+The decision record that switched it off says why it lost: _"It lost because two plans of it passed their bars and changed nothing the owner could see."_
+
+### The day after the pick
+
+Plan 0105 was about a flash when you dig. On 26 November the headless bar missed by half a level, and the plan went to my window, where I picked the variant called "depth". That should have been the end. But the plan continued: seven more architect amendments on 27 November, more phases, more readings. At the end I was shown two builds without labels, the one from 26 November and the one from 27 November, and asked which flashes less.
+
+I picked the old one. "a" flashes less, I said, and then: "I guess we can leave it as is, b is acceptable as well."
+
+So a full day of agent work after my decision produced a build I ranked slightly below the one we started the day with. The plan closed with 15 amendments in two days and the status "accepted by eye". Those two days are a good part of the knee in the amendments chart above. Nobody did anything wrong in that day. Every amendment answered a real finding. There was just no one in the loop whose job was to say: we are done, stop.
+
+## One night of one plan
+
+Plan 0124 is about faces that are not yet lit and the wait for near light. It was approved on 2 December, and its phases ran last night.
+
+<AmendmentStack />
+
+The plan's body barely moved, and the log grew the way a log should. The amendments went from 10 lines to 525: each code phase is followed, minutes later, by an architect amendment restating what the next phase should expect.
+
+And this plan is not the bad example. The phase code is real work, and the night found two real defects. A giant tree's roots were re-laid for every chunk the tree touches, which was 92% of the tree's generation time while the roots are 5% of its bricks. And when computed light arrived on a chunk, the picture faded from the old estimate to the new value, but the old estimate was re-read every frame instead of being kept from the moment of arrival. By then it already included the new light, and it shifted again when light arrived on a neighbouring chunk. An older decision forbids exactly that. But the first came from a measurement planned from the start, and the second, as the process review notes, from an architect reading the code after a miss. Neither came from rewriting the target numbers in the amendments.
+
+The bar for the moment computed light arrives on a chunk missed twice and moved to another plan. A bar of 2,033 + 8 on the number of chunks loaded before the near light is ready, a number that varies between runs by more than 8, was restated by me this morning as 2,033 + 64 on fast starts. That is the kind of decision that takes a person ten seconds, and the system had no way to take it.
+
+## The rules that wrote more rules
+
+The process is written down in `CLAUDE.md` and in three skills: architect, dev and orchestrate. Every agent reads them first. From the first day, `CLAUDE.md` had this line: _"Keep this file and the skills lean. A rule that keeps getting broken needs a mechanical gate (hook, lint, script, test), not another paragraph."_ It is still there, unchanged.
+
+<LineChart
+  title="Words of process rules"
+  sub="CLAUDE.md plus the architect, dev and orchestrate skills with their references."
+  dates={RULES_DAYS}
+  series={[{ name: 'words', values: RULES_WORDS }]}
+/>
+
+Not one day on which they got shorter. Every incident added a sentence: lanes must wait on a process ID and not on a name search, a seeded build folder costs disk IO, a live session must be rehearsed before calling me. Of about 125 rules today, roughly 105 add something: a check, a threshold, a section, a step. About 18 remove or cap something. The first rule that asks a plan to delete engine code, a mechanism or a setting appeared this morning, on day 50.
+
+This morning a rules agent took the reviews and wrote fifteen new anti-growth rules into the skills; they are listed at the end of this post. After that commit the architect skill went from 314 lines to 343, and the orchestrate skill from 193 to 216. The rules against growth made the rules grow.
+
+The skills now also say that a budget script, `check-budgets.mjs`, caps flags, settings rows and shader lines, and that a close must run it. The script sits on a branch that has not been merged. They say the plan-size gate enforces the 800-line cap; it does not, that gate was last changed on 3 November. Within an hour of being written, the documentation was describing a world that did not exist.
+
+I am not saying this to blame the agent. It did what it was asked, carefully. This is the point of the line in `CLAUDE.md`: only a script that fails the build actually fixes anything. Of the fifteen new rules, one has a script so far, and it is not merged yet. The rest are paragraphs.
+
+## Who found it, and who started it
+
+All four reviews were written by agents. The 592-word sentence, the three pieces of GPU work reaching no pixel, the 600 dormant shader lines, the seven-step patch stack, the dead soak schedule: agents found all of it, in a morning, once they were asked. More than that, one of them had found part of it before. On 25 November a decision record already noted that one of the light bakes runs "though no default pixel reads it". The engine review then adds: "The question was not asked again."
+
+And the pile is partly mine. "Cheap modes stay settings" was my rule. I did not foresee what it would do over three weeks. Honestly, I still find it hard to tell how much code the agents really write: the numbers move so fast that by the time I have a feeling for the size of the testbed, it has doubled. When I read the review, my own answer was: _"we probably should have done it sooner. More code means less performance and more bugs. We need a rule that would prevent such situations in the future, and scheduled independent review."_
+
+And some of the rigor is earned, and the reviews say so. The determinism wall, golden images rendered on the software renderer, the close review in a fresh session that reads the test assertions, the rule that no test passes by the clock: all of these stay. The health review two days ago found no hollow test in the main gate. The process is right. It just has no upper bound.
+
+So the agents can see it. They just don't look unless someone asks, and the question "should this exist at all" is not in front of any of them.
+
+## Why the factory does not work
+
+In September I wrote [Approval is the go](/projects/2026/09/26/approval_is_the_go/), about a conductor: a program that takes approved plans off a queue and runs each one to a merged main, with no human between approval and merge. The direction of the whole harness then was to remove the human from every place where they were only there because something had not been written down yet.
+
+I already dropped the conductor for the engine. A simple orchestrate skill replaced it: one session that starts the agents, routes their questions and merges. But I don't think the conductor was the problem, and I don't think a better orchestration would have saved this. Any orchestration, however good, lets errors accumulate slowly: drift, the kind tests don't catch, one more setting, one more amendment, one more rule, one more flag.
+
+Why doesn't the system correct itself? I think because of three things that are much worse with agents than with people.
+
+**Writing is nearly free, and reading is not.** A person writing a plan gets tired at page five. An agent writes page fifty with the same care. Volume grows faster than anyone can read, and nothing in the process feels the weight.
+
+**Every agent starts fresh.** A person on a team who reads a 592-word sentence once will remember the number and complain. An agent reads it every session and never complains, because for it this is the first time.
+
+**Nobody owns the whole.** The architect owns the plan, the dev owns the phase, the reviewer owns the close. Each one does its part well. "Is this getting too complicated" is a question about the whole, and no role in the harness has it.
+
+### Not only my project
+
+One project proves little, so here are numbers from outside. None of them measures a setup like mine, but they point the same way.
+
+- **Models are trained to write long.** In [_A Long Way to Go_](https://arxiv.org/abs/2310.03716) (Singhal et al., COLM 2024), reward models trained on human preferences correlate strongly with the length of the answer, and the authors could reproduce most of RLHF's improvements with a reward based on length alone. Their summary: many of the gains "can be attributed to making outputs longer". Verbosity is not a bug of one agent. Training pulls it in.
+- **Every extra word costs the reader.** Chroma's [_Context Rot_](https://www.trychroma.com/research/context-rot) (July 2025) tested 18 models and found that they "do not maintain consistent performance across input lengths", "even on simple tasks". An architect that reads 53,000 words before its task pays for them in attention.
+- **More gets added, less gets cleaned.** GitClear's [2026 code quality research](https://www.gitclear.com/the_ai_code_quality_maintainability_gap), over 623 million changes from 2023 to 2026, counts duplicated blocks of five or more lines rising from 40.3 to 73.0 per million changed lines. Moved code, its sign of refactoring, fell from 21% of changed lines in 2022 to 3.8% in 2026.
+- **Speed without stability.** Google's [DORA research](https://dora.dev/ai/gen-ai-report/report/) found that a 25% increase in AI adoption is associated with a 7.2% decrease in delivery stability. That is a survey correlation, not a cause, but it is the same shape: more output, less of it holds.
+
+So I don't think svet is unusual. It is just measured.
+
+A person is needed to steer the strategy and to see in time that something is going wrong. Here it took one non-expert sentence, "compensate half as much", and a feeling that the windows had become rare. An agent produces neither by itself. That is why agent factories, code written by itself from start to end, don't work, even when the orchestration is perfectly fine.
+
+## What changed this morning
+
+Decided, not done: there is no "after" measurement yet.
+
+- **Every plan says what it removes.** A required section. A mechanism that replaces another one removes the old one in the same plan. A variant I don't pick expires when the next plan in its area closes.
+- **A close reads the growth.** The close review reads the plan's net added lines and must justify them.
+- **Budgets in CI.** The budget gate caps flags, settings rows, the fields of `Lighting` and `AutoExposure`, shader lines and code lines per crate. Raising a cap needs me. It still has to be merged.
+- **No bars before the window.** A plan that explores a look carries no thresholds until I have looked. Noisy quantities are compared against a control in the same batch, not against an exact number.
+- **Plans are edited in place,** with a small amendments table and an 800-line cap. Short headers. Indexes under 2,000 words.
+- **Release only at tags.** No version bump and changelog per plan.
+- **One-off instruments leave** when their plan closes.
+- **The soak tier runs every week,** at night.
+- **A weekly independent review,** by a fresh model that wrote none of the code, with three lenses: the engine, the process, the documents. The point is to ask the question nobody inside asks.
+- **Removals.** Plan 0133, drafted this morning, removes the dormant light history, the GPU work nobody reads, the five-setting bake budget and the smooth-surface look, which stays under a git tag in case I miss it.
+
+The orchestrator's own memory went the same way. Its index had 85 lines, about 30 of them states of lanes from October and November that had been superseded long ago, loaded into every session. Now it has 36.
+
+Will this hold? I think the gates will. The paragraphs I am less sure about. That is why the weekly review is the part I care most about: it asks, on a schedule, the question I asked this morning. It still needs a person to read its answer and say yes or no. A review on a schedule is a tool, not a replacement. If I stop reading what it says, the pile will come back, slowly, the same way it came the first time.
+
+## What I'd tell someone copying the July post
+
+If you took the plans, the decision records and the fresh reviews from my July post, keep them. They work. But add the things I did not have:
+
+- Measure the size of your process as well as its output: words in docs, settings, flags, lines per crate, words an agent reads before it starts. Put the numbers somewhere you see them every week.
+- Give plans a required section for what they remove, turn every "keep it lean" into a script that fails, and put a fresh outside reviewer on a schedule with the question "what is too complicated here".
+- And stay close enough to feel it. For me the signal was not in any dashboard. It was that the windows came less often and showed less. When the work you see as a person gets thinner while the activity stays high, stop and look.
+
+I still think this is the best way I have found to build software. The engine went from an empty repository to hills, forests, caves and climbing spiders in seven weeks. But only with a person in it. However good the harness, leave it alone and the project degrades: not in a day and not with a crash, but slowly, and for sure.

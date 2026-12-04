@@ -1,0 +1,410 @@
+---
+// A line chart over a date axis in SVG, rendered at build time. One y-scale
+// only: two measures of different units go in two charts. Lines are 2px in
+// the --viz-N order, the last point is labelled directly, and dated markers
+// (a vertical rule with a short caption) point at the moments the text names.
+// A hover layer shows every series' value at the nearest date, and the
+// numbers are repeated in a table under the chart.
+import '../../styles/viz.css';
+
+interface Series {
+  name: string;
+  /** One value per entry of `dates`; null leaves a gap. */
+  values: (number | null)[];
+}
+
+interface Marker {
+  /** A date from `dates`. */
+  at: string;
+  label: string;
+}
+
+interface Props {
+  title: string;
+  sub?: string;
+  note?: string;
+  /** ISO dates (YYYY-MM-DD), ascending. */
+  dates: string[];
+  series: Series[];
+  markers?: Marker[];
+  /** Appended to every printed value, e.g. "k". */
+  unit?: string;
+  /** Scale maximum; defaults to the largest value with a little headroom. */
+  max?: number;
+  lang?: 'en' | 'ru';
+  wide?: boolean;
+}
+
+const {
+  title,
+  sub,
+  note,
+  dates,
+  series,
+  markers = [],
+  unit = '',
+  max,
+  lang = 'en',
+  wide = false,
+} = Astro.props;
+
+const locale = lang === 'ru' ? 'ru-RU' : 'en-US';
+const show = lang === 'ru' ? 'Показать числа' : 'Show the numbers';
+const dateWord = lang === 'ru' ? 'дата' : 'date';
+const fmt = (n: number | null) =>
+  n === null ? '—' : n.toLocaleString(locale) + unit;
+const day = (iso: string) =>
+  new Date(`${iso}T12:00:00Z`).toLocaleDateString(locale, {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+
+// Geometry in viewBox units; the SVG scales to the figure's width.
+const W = 640;
+const H = 260;
+const pad = { top: 16, right: 84, bottom: 28, left: 48 };
+const plotW = W - pad.left - pad.right;
+const plotH = H - pad.top - pad.bottom;
+
+// x is real time, not the index: snapshots are not evenly spaced.
+const t = dates.map((d) => Date.parse(`${d}T12:00:00Z`));
+const t0 = t[0];
+const t1 = t[t.length - 1];
+const x = (i: number) => pad.left + ((t[i] - t0) / (t1 - t0 || 1)) * plotW;
+
+const all = series.flatMap((s) =>
+  s.values.filter((v): v is number => v !== null),
+);
+const rawTop = max ?? Math.max(...all) * 1.08;
+// Round the top to a readable step so the grid lines land on round numbers.
+// Aim for four to five grid steps.
+const mag = 10 ** Math.floor(Math.log10(rawTop / 4 || 1));
+const step =
+  [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => rawTop / s <= 5) ??
+  mag * 10;
+const top = Math.ceil(rawTop / step) * step;
+const y = (v: number) => pad.top + plotH - (v / top) * plotH;
+const ticks = Array.from(
+  { length: Math.round(top / step) + 1 },
+  (_, i) => i * step,
+);
+
+const path = (vals: (number | null)[]) => {
+  let d = '';
+  let pen = false;
+  vals.forEach((v, i) => {
+    if (v === null) {
+      pen = false;
+      return;
+    }
+    d += `${pen ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`;
+    pen = true;
+  });
+  return d;
+};
+
+const lastIndex = (vals: (number | null)[]) => {
+  for (let i = vals.length - 1; i >= 0; i--) if (vals[i] !== null) return i;
+  return -1;
+};
+
+// End labels: nudge apart so two series ending close together stay readable.
+const ends = series
+  .map((s, k) => {
+    const i = lastIndex(s.values);
+    return { k, i, v: s.values[i] as number, ly: y(s.values[i] as number) };
+  })
+  .sort((a, b) => a.ly - b.ly);
+for (let j = 1; j < ends.length; j++) {
+  if (ends[j].ly - ends[j - 1].ly < 13) ends[j].ly = ends[j - 1].ly + 13;
+}
+
+// First, last and up to four evenly spaced dates between them on the axis.
+// Ticks closer than 70 units to the one before (or to the last date) are dropped.
+const xTicks = [
+  ...new Set([
+    0,
+    ...[1, 2, 3, 4].map((q) => Math.round((q * (dates.length - 1)) / 5)),
+    dates.length - 1,
+  ]),
+]
+  .filter(
+    (i, k, arr) => k === arr.length - 1 || x(arr[arr.length - 1]) - x(i) >= 70,
+  )
+  .filter((i, k, arr) => k === 0 || x(i) - x(arr[k - 1]) >= 70);
+
+const hover = dates.map((d, i) => ({
+  x: x(i),
+  label: day(d),
+  values: series.map((s) => fmt(s.values[i])),
+}));
+---
+
+<figure
+  class:list={['viz', 'line-chart', { 'viz-wide': wide }]}
+  data-line-chart
+  data-points={JSON.stringify(hover)}
+  data-names={JSON.stringify(series.map((s) => s.name))}
+>
+  <p class="viz-title">{title}</p>
+  {sub && <p class="viz-sub">{sub}</p>}
+
+  {
+    series.length > 1 && (
+      <ul class="viz-legend">
+        {series.map((s, i) => (
+          <li>
+            <span
+              class="viz-swatch"
+              style={`background: var(--viz-${i + 1})`}
+            />
+            {s.name}
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  <div class="lc-frame">
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
+      {
+        ticks.map((v) => (
+          <g>
+            <line
+              class="lc-grid"
+              x1={pad.left}
+              x2={W - pad.right}
+              y1={y(v)}
+              y2={y(v)}
+            />
+            <text
+              class="lc-tick"
+              x={pad.left - 6}
+              y={y(v) + 4}
+              text-anchor="end"
+            >
+              {v.toLocaleString(locale)}
+            </text>
+          </g>
+        ))
+      }
+      {
+        xTicks.map((i) => (
+          <text class="lc-tick" x={x(i)} y={H - 8} text-anchor="middle">
+            {day(dates[i])}
+          </text>
+        ))
+      }
+      {
+        markers.map((m) => {
+          const i = dates.indexOf(m.at);
+          if (i < 0) return null;
+          return (
+            <g>
+              <line
+                class="lc-marker"
+                x1={x(i)}
+                x2={x(i)}
+                y1={pad.top}
+                y2={pad.top + plotH}
+              />
+              <text
+                class="lc-marker-label"
+                x={x(i) - 4}
+                y={pad.top + 10}
+                text-anchor="end"
+              >
+                {m.label}
+              </text>
+            </g>
+          );
+        })
+      }
+      {
+        series.map((s, k) => (
+          <path
+            class="lc-line"
+            d={path(s.values)}
+            style={`stroke: var(--viz-${k + 1})`}
+          />
+        ))
+      }
+      {
+        ends.map((e) => (
+          <g>
+            <circle
+              cx={x(e.i)}
+              cy={y(e.v)}
+              r="4"
+              style={`fill: var(--viz-${e.k + 1})`}
+              class="lc-dot"
+            />
+            <text class="lc-end" x={x(e.i) + 8} y={e.ly + 4}>
+              {fmt(e.v)}
+            </text>
+          </g>
+        ))
+      }
+      <line
+        class="lc-cross"
+        x1="0"
+        x2="0"
+        y1={pad.top}
+        y2={pad.top + plotH}
+        visibility="hidden"></line>
+      <rect
+        class="lc-hit"
+        x={pad.left}
+        y={pad.top}
+        width={plotW}
+        height={plotH}
+        fill="transparent"></rect>
+    </svg>
+    <div class="lc-tip" hidden></div>
+  </div>
+
+  {note && <p class="viz-note">{note}</p>}
+
+  <details class="viz-data">
+    <summary>{show}</summary>
+    <table>
+      <thead>
+        <tr>
+          <th>{dateWord}</th>
+          {series.map((s) => <th>{s.name}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          dates.map((d, i) => (
+            <tr>
+              <td>{day(d)}</td>
+              {series.map((s) => (
+                <td>{fmt(s.values[i])}</td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+</figure>
+
+<style>
+  .lc-frame {
+    position: relative;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .lc-grid {
+    stroke: var(--viz-grid);
+    stroke-width: 1;
+  }
+  .lc-tick,
+  .lc-end,
+  .lc-marker-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    fill: var(--color-text-secondary);
+  }
+  .lc-end {
+    fill: var(--color-text);
+  }
+  /* The SVG scales with the figure, so on a phone the 11-unit text would be
+     about 5px; double it in viewBox units below 640px. */
+  @media (max-width: 639px) {
+    .lc-tick,
+    .lc-end,
+    .lc-marker-label {
+      font-size: 20px;
+    }
+  }
+  .lc-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .lc-dot {
+    stroke: var(--color-surface, var(--color-bg));
+    stroke-width: 2;
+  }
+  .lc-marker {
+    stroke: var(--viz-axis);
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+  }
+  .lc-cross {
+    stroke: var(--viz-axis);
+    stroke-width: 1;
+  }
+  .lc-tip {
+    position: absolute;
+    top: 0;
+    pointer-events: none;
+    background: var(--color-bg);
+    border: 1px solid var(--viz-grid);
+    border-radius: 4px;
+    padding: var(--space-1) var(--space-2);
+    font-size: var(--text-sm);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+</style>
+
+<script>
+  interface Point {
+    x: number;
+    label: string;
+    values: string[];
+  }
+
+  for (const fig of document.querySelectorAll<HTMLElement>(
+    '[data-line-chart]',
+  )) {
+    const points: Point[] = JSON.parse(fig.dataset.points ?? '[]');
+    const names: string[] = JSON.parse(fig.dataset.names ?? '[]');
+    const svg = fig.querySelector('svg');
+    const hit = fig.querySelector<SVGRectElement>('.lc-hit');
+    const cross = fig.querySelector<SVGLineElement>('.lc-cross');
+    const tip = fig.querySelector<HTMLElement>('.lc-tip');
+    if (!svg || !hit || !cross || !tip || points.length === 0) continue;
+
+    const move = (ev: PointerEvent) => {
+      const box = svg.getBoundingClientRect();
+      const vx =
+        ((ev.clientX - box.left) / box.width) * svg.viewBox.baseVal.width;
+      let best = points[0];
+      for (const p of points)
+        if (Math.abs(p.x - vx) < Math.abs(best.x - vx)) best = p;
+      cross.setAttribute('x1', String(best.x));
+      cross.setAttribute('x2', String(best.x));
+      cross.setAttribute('visibility', 'visible');
+      tip.replaceChildren();
+      const head = document.createElement('div');
+      head.textContent = best.label;
+      tip.append(head);
+      best.values.forEach((v, i) => {
+        const row = document.createElement('div');
+        row.textContent = names.length > 1 ? `${names[i]}: ${v}` : v;
+        tip.append(row);
+      });
+      tip.hidden = false;
+      const px = (best.x / svg.viewBox.baseVal.width) * box.width;
+      // Keep the tooltip inside the figure: flip it left of the crosshair past the middle.
+      tip.style.left = px > box.width / 2 ? '' : `${px + 10}px`;
+      tip.style.right = px > box.width / 2 ? `${box.width - px + 10}px` : '';
+    };
+    const leave = () => {
+      cross.setAttribute('visibility', 'hidden');
+      tip.hidden = true;
+    };
+    hit.addEventListener('pointermove', move);
+    hit.addEventListener('pointerleave', leave);
+  }
+</script>
