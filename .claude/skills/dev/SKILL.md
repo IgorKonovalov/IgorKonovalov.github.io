@@ -282,6 +282,12 @@ Key considerations:
 - Run build with production environment variables
 - `base` path is `""` for user sites (username.github.io)
 
+### Analytics
+
+GoatCounter counts visits: `GOATCOUNTER_CODE` in `src/lib/analytics.ts`, script in
+`src/layouts/BaseLayout.astro` (production only). Dashboard: https://igorkonovalov.goatcounter.com.
+Link tagging and how to read referrers: `.claude/skills/blog-writer/references/promotion.md`.
+
 ### Pre-Commit Checks
 
 A Husky pre-commit hook runs automatically:

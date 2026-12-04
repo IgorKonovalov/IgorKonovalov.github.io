@@ -118,3 +118,9 @@ made earlier translations sound unnatural, the fixed terminology, and the self-r
 - Always do the Russian-only read-through before presenting the result
 - Quote earlier posts from their Russian versions, never re-translate the quote
 - When the author corrects a phrasing, add the pattern to `russian-translation.md`
+
+## Promoting a Post
+
+LinkedIn gets a short teaser with a link, never a republished copy. How the teaser is written, how
+links are tagged, and where to check whether readers came (GoatCounter):
+[promotion.md](references/promotion.md).
