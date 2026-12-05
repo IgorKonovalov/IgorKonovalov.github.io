@@ -17,6 +17,35 @@ Write the teaser as the author's stance, not as an abstract of the post:
 
 The author's own teaser for 2026-12-04 is the model; Claude's draft was a numbers-heavy summary.
 
+### What the 2026-12-04 teaser did
+
+It went viral. After about a day (2026-12-05): **17,045 impressions, 116 reactions, 123 comments,
+2 reposts**. The post itself got 181 views in two days, about 150 of them from LinkedIn (web and the
+Android app), so roughly 1% of impressions turned into a click. All earlier teasers drew a few readers.
+
+Why it worked, as far as can be told:
+
+- **More comments than reactions.** 123 comments against 116 reactions. LinkedIn ranks by discussion,
+  and a comment shows the post to the commenter's network. The teaser was built to be argued with.
+- **Against the current hype.** "Agent factories don't work" contradicts what most of the feed is
+  selling, so both sides came to reply: people who agree and people who run such pipelines.
+- **Credibility first.** Experience, the latest expensive models, a harness and his own supervision
+  are listed before the conclusion. The reader cannot write it off as "you did it wrong", so the
+  argument has to be about the claim.
+- **A jab that names a shared enemy.** "Works only in presentations for managers" — engineers who are
+  pushed toward agent factories recognise it at once. Still aimed at a role, never at a company or a
+  person (see the reputation rule).
+- **One image, no numbers.** "Steer the ship so it doesn't wreck on the reefs of verbosity",
+  "entropy of code and docs grows". Easy to quote in a reply.
+- **Two open questions about the reader.** Has it ever worked for you for months without supervision?
+  Will it in the future? Anyone can answer from their own experience, no need to read the article.
+- **Written in Russian, first person, plain speech.** Read as a person talking, not as content.
+
+What to keep: a stance people can disagree with, earned credibility before it, one image, questions
+anyone can answer. What not to read into it: one viral post is not a formula — the subject
+(agents vs. humans) was hot. Impressions convert to readers at about 1%; the teaser's reach is
+the discussion on LinkedIn, the site gets a small share of it.
+
 ## Traffic: GoatCounter
 
 The site counts visits with GoatCounter (no cookies, no consent banner).
