@@ -20,23 +20,25 @@ const schema = [personSchema('en')];
     </header>
 
     <div class="post-content">
-      <img
-        src="/images/about/about_photo.jpg"
-        alt="Igor Konovalov"
-        class="about-photo"
-      />
+      <div class="about-intro">
+        <img
+          src="/images/about/about_photo.jpg"
+          alt="Igor Konovalov"
+          class="about-photo"
+        />
 
-      <p>
-        I'm a fullstack developer at EPAM, living in Belgrade, Serbia.
-        TypeScript and Python at work, Rust for my own projects. Since early
-        2026 I haven't written code by hand: a team of coding agents writes it,
-        and I run them. This site is mostly the diary of that work.
-      </p>
+        <p>
+          I'm a fullstack developer at EPAM, living in Belgrade, Serbia.
+          TypeScript and Python at work, Rust for my own projects. Since early
+          2026 I haven't written code by hand: a team of coding agents writes
+          it, and I run them. This site is mostly the diary of that work.
+        </p>
+      </div>
 
       <h2>What I'm working on</h2>
       <ul>
         <li>
-          <a href="/tags/voxel-engine/">svet</a> — a voxel engine in Rust, not tied
+          <a href="/tags/voxel-engine/">Svet</a> — a voxel engine in Rust, not tied
           to any one game, ray-marched in wgpu compute shaders. The most active project
           right now. <a href="https://github.com/IgorKonovalov/Svet"
             >Source on GitHub</a
@@ -92,7 +94,7 @@ const schema = [personSchema('en')];
         >.
       </p>
 
-      <h2 class="virtual-tours-title">Virtual tours</h2>
+      <h2>Virtual tours</h2>
       <p>Three 3D tours from the Phuket years that still work.</p>
       <ul>
         <li>
@@ -114,22 +116,31 @@ const schema = [personSchema('en')];
 </BaseLayout>
 
 <style>
+  .about-intro {
+    display: flex;
+    align-items: center;
+    gap: var(--space-6);
+    margin-bottom: var(--space-6);
+  }
+
   .about-photo {
+    flex: 0 0 33%;
     width: 33%;
-    float: left;
-    padding: 0 var(--space-4) var(--space-4) 0;
     border-radius: var(--radius-md);
   }
 
-  .virtual-tours-title {
-    clear: both;
+  .about-intro p {
+    margin: 0;
   }
 
   @media screen and (max-width: 640px) {
+    .about-intro {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
     .about-photo {
       width: 100%;
-      float: none;
-      padding: 0 0 var(--space-4) 0;
     }
   }
 </style>
