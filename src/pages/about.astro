@@ -27,71 +27,73 @@ const schema = [personSchema('en')];
       />
 
       <p>
-        Hello! My name is Igor Konovalov — I'm a fullstack developer at EPAM,
-        working mostly in TypeScript and Python, and I live in Belgrade, Serbia.
-        Welcome to my personal site. I like building strange things, and lately
-        the strangest and most interesting of them are AI agents.
+        I'm a fullstack developer at EPAM, living in Belgrade, Serbia.
+        TypeScript and Python at work, Rust for my own projects. Since early
+        2026 I haven't written code by hand: a team of coding agents writes it,
+        and I run them. This site is mostly the diary of that work.
       </p>
 
-      <p>
-        A lot of my recent work sits right at the boundary between solid
-        engineering and letting an LLM agent actually drive. I built <a
-          href="https://github.com/IgorKonovalov/market-analyzer"
-          >market-analyzer</a
-        >, a desktop trading-analysis app where <em
-          >Claude Code is the control surface</em
-        > — you talk to the agent, it calls tools on a local Python service, and a
-        live chart reflects the results. Not a chat box bolted onto a GUI; the agent
-        is the cockpit.
-      </p>
+      <h2>What I'm working on</h2>
+      <ul>
+        <li>
+          <a href="/tags/voxel-engine/">svet</a> — a voxel engine in Rust, not tied
+          to any one game, ray-marched in wgpu compute shaders. The most active project
+          right now. <a href="https://github.com/IgorKonovalov/Svet"
+            >Source on GitHub</a
+          >.
+        </li>
+        <li>
+          <a href="/tags/d2-recon/">d2-recon</a> — reading the Diablo II 1.14d binary
+          and writing down how it works, in enough detail to rebuild it. <a
+            href="https://github.com/IgorKonovalov/diablo-2-recompilation"
+            >The spec</a
+          > is on GitHub, with <a
+            href="https://igorkonovalov.github.io/arpg-1-14d-notes/"
+            >plain-language notes</a
+          > alongside.
+        </li>
+        <li>
+          <a href="/tags/agent-harness/">The agent harness</a> — the posts about how
+          I run these projects with agents: plans, skills, review gates, and where
+          it breaks down.
+        </li>
+        <li>
+          <a href="/tags/after-the-team/">After the team</a> — four personal posts
+          about going from a scrum team to two developers with agents, and what it
+          cost.
+        </li>
+      </ul>
 
       <p>
-        I also build small, focused Telegram bots as real tools — a Serbian
-        real-estate search bot that scrapes listing sites and tracks price
-        changes, a channel-statistics bot with its own dashboard, a reference
-        bot for traditional medicine. Each one does one thing and stays cheap
-        and boring in production, which is my favourite kind of software.
-      </p>
-
-      <p>
-        The one I'm most into right now is on the more playful side, and it's in
-        Rust: <a href="https://github.com/IgorKonovalov/Ritmolux">Ritmolux</a>,
-        a real-time music visualizer built around a shared Rust core (GPU
-        rendering via <code>wgpu</code>) that feeds both a standalone app and a
-        foobar2000 component. Both ship, the visuals are driven by editable text
-        presets rather than code, and it has since picked up a second job:
-        driving real stage lighting over Art-Net. There's a <a
-          href="https://igorkonovalov.github.io/Ritmolux/">documentation site</a
-        > with a gallery of every preset, and I wrote about <a
+        Smaller things that shipped. <a
+          href="https://github.com/IgorKonovalov/Ritmolux">Ritmolux</a
+        > is a real-time music visualizer: one Rust + wgpu core behind a standalone
+        app and a foobar2000 component (<a
           href="/projects/2026/09/10/ritmolux_one_core_two_frontends/"
           >how it fits together</a
-        >. It scratches the same itch as the generative-art demos on this site —
-        mathematics and creative coding, and the geometry behind the pretty
-        pictures.
+        >). <a href="https://github.com/IgorKonovalov/market-analyzer"
+          >market-analyzer</a
+        > is a desktop app for market analysis that you drive by talking to an agent.
+        <a href="https://github.com/IgorKonovalov/piano-tutor">piano-tutor</a> is
+        a practice tool for a MIDI keyboard: it shows what you play and grades it
+        bar by bar. And a few Telegram bots that do one thing each and stay cheap
+        and boring in production. The <a href="/tags/generative-art/"
+          >generative-art demos</a
+        > from 2017 are where this site began.
       </p>
 
       <p>
-        The newest one is <a href="https://github.com/IgorKonovalov/piano-tutor"
-          >piano-tutor</a
-        >, a desktop piano tutor that reads a MIDI keyboard, shows what you play
-        as you play it, and gives per-bar feedback on a piece. It is early, and
-        it exists mostly because I wanted to find out how quickly the working
-        habits behind the other two would transfer to a new project.
-      </p>
-
-      <p>
-        My hobby is photography. Follow me on <a
+        Before programming I restored historic buildings in St Petersburg and
+        worked as a tour guide and photographer on Phuket. The whole story is in <a
+          href="/personal/2026/10/28/ten_years_of_writing_code_by_hand/"
+          >Ten years of writing code by hand</a
+        >. I still take photographs: <a
           href="https://www.instagram.com/some_strange/">Instagram</a
         >.
       </p>
 
-      <p class="about-links">
-        Find me on <a href="https://github.com/IgorKonovalov">GitHub</a> and <a
-          href="https://www.linkedin.com/in/igor-konovalov/">LinkedIn</a
-        >.
-      </p>
-
-      <h2 class="virtual-tours-title">Virtual Tours</h2>
+      <h2 class="virtual-tours-title">Virtual tours</h2>
+      <p>Three 3D tours from the Phuket years that still work.</p>
       <ul>
         <li>
           <a href="/assets/FULL/BangTao_house/index.html">Bang Tao House</a>
@@ -101,6 +103,12 @@ const schema = [personSchema('en')];
           <a href="/assets/FULL/vtour_P1_fin/tour.html">Virtual Tour P1</a>
         </li>
       </ul>
+
+      <p class="about-links">
+        Find me on <a href="https://github.com/IgorKonovalov">GitHub</a> and <a
+          href="https://www.linkedin.com/in/igor-konovalov/">LinkedIn</a
+        >.
+      </p>
     </div>
   </article>
 </BaseLayout>
