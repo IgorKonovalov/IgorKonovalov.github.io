@@ -53,9 +53,6 @@ AGENTS.md text eol=lf
 *.woff2 binary
 *.ttf binary
 *.eot binary
-public/assets/FULL/BangTao_house/** filter=lfs diff=lfs merge=lfs -text
-public/assets/FULL/vtour_A1/** filter=lfs diff=lfs merge=lfs -text
-public/assets/FULL/vtour_P1_fin/** filter=lfs diff=lfs merge=lfs -text
-public/assets/FULL/BangTao_house/** !filter binary
-public/assets/FULL/vtour_A1/** !filter binary
-public/assets/FULL/vtour_P1_fin/** !filter binary
+public/assets/FULL/BangTao_house/** binary
+public/assets/FULL/vtour_A1/** binary
+public/assets/FULL/vtour_P1_fin/** binary
