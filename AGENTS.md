@@ -12,7 +12,7 @@ Key documentation:
 
 - **`docs/architecture/`** - Architecture Decision Records
 - **`docs/architecture/architecture.md`** - Current architecture reference
-- **`.claude/skills/`** - Specialized agent skills
+- **`.claude/skills/`** - Specialized agent skills (linked in from the private LLM_Skills repo, not tracked here)
 
 Review existing architecture decisions and feature specs before making significant changes.
 
@@ -20,7 +20,8 @@ Review existing architecture decisions and feature specs before making significa
 
 ## Specialized Agent Skills
 
-Skills in `.claude/skills/` provide domain-specific guidance:
+Skills in `.claude/skills/` provide domain-specific guidance. They are not tracked in this
+repository: they live in the private LLM_Skills repo and are linked in locally.
 
 | Skill              | Purpose                                                 |
 | ------------------ | ------------------------------------------------------- |
