@@ -1,36 +1,22 @@
 #!/usr/bin/env node
-// Report the body word count of every blog post, and warn on the ones under the
-// floor stated in AGENTS.md.
+// Report the body word count of every blog post, and warn on the ones outside
+// the range stated in AGENTS.md, "Post length".
 //
-// Rationale: the blog had no stated length and nothing measuring one, and the
-// length drifted. Six posts written between 2026-09-10 and 2026-09-15 came in at
-// 1,714-2,126 words against the 2,457 of the post that preceded them, trending
-// down — the three newest were the three shortest. Nobody chose that. It is what
-// happens to a number nothing prints.
+// The range replaced a 3,500-word floor on 2026-12-07. A floor only ever asks
+// for more words; posts drifted to a mean of ~4,000, and a reader called the
+// 4,611-word post on agent verbosity verbose itself. The ceiling flags only
+// posts dated from that day on; older ones are shown, not flagged.
 //
-// This warns, it does not fail. A short post is worse than it should be; it is
-// not incorrect, and a gate that blocks a commit over prose length would be
-// disabled the first time a genuinely short post was the right call. The floor
-// is a conversation-starter with a measurement beside it, which is the whole
-// point (see the 2026-09-14 post).
+// It warns, never fails: the author decides. Counts are BODY prose only
+// (frontmatter, code fences, MDX imports, Mermaid, JSX, images and tables are
+// stripped), so they run 10-15 % below `wc -w`. Out of scope: posts with a
+// `demo:` field (the canvas is the artifact) and posts before 2026.
 //
-// Word counts are of the BODY only: frontmatter, code fences, MDX import lines,
-// Mermaid blocks and image markup are stripped, because none of them is prose
-// the reader reads. That makes the number comparable across posts that carry a
-// lot of code and posts that carry none. It also means these numbers run 10-15 %
-// below a naive `wc -w` of the file, and the floor is set against THIS metric.
+// Russian runs at 0.889 of identical English content (seven 2026 pairs,
+// range 0.855-0.926), so its bounds are the English ones x 0.889, rounded.
 //
-// WHAT THE FLOOR DOES NOT APPLY TO, and why — a floor whose scope is unstated
-// gets read as universal and then nagged about until someone deletes it:
-//
-//   - Posts carrying a `demo:` field. The 2017 creative-coding write-ups exist
-//     to introduce an embedded canvas the reader then plays with. The demo is
-//     the artifact; the prose is a caption. 27 words is correct there.
-//   - Posts dated before 2026. Legacy, and not being rewritten. Counted and
-//     shown, never measured against the floor.
-//
-// Usage:  node scripts/check-post-length.mjs [--floor N] [lang]
-// Exit 0 always. Prints a table, then names the in-scope posts under the floor.
+// Usage:  node scripts/check-post-length.mjs [lang]
+// Exit 0 always.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -45,18 +31,11 @@ import { join } from 'node:path';
 // 3500 * 0.889 = 3111, rounded down to 3100. That rounding is the only judgement
 // in the number; the ratio is measured. Re-derive with:
 //   node scripts/check-post-length.mjs   # then compare the two columns
-const FLOORS = { en: 3500, ru: 3100 };
-const OVERRIDE = readFloorOverride();
+const RANGES = { en: [1500, 3000], ru: [1300, 2700] };
+const CEILING_FROM = '2026-12-07';
 const ROOT = 'src/content/blog';
 const langArg = process.argv.find((a) => /^(en|ru)$/.test(a));
-
-function readFloorOverride() {
-  const i = process.argv.indexOf('--floor');
-  if (i !== -1 && process.argv[i + 1]) return Number(process.argv[i + 1]);
-  return null;
-}
-
-const floorFor = (lang) => OVERRIDE ?? FLOORS[lang] ?? FLOORS.en;
+const rangeFor = (lang) => RANGES[lang] ?? RANGES.en;
 
 /** Strip everything that is not prose the reader reads. */
 function bodyWords(source) {
@@ -111,6 +90,7 @@ for (const lang of langs) {
       slug,
       words: bodyWords(source),
       scoped: !isDemo && !isLegacy,
+      ceiling: slug.slice(0, 10) >= CEILING_FROM,
       why: isDemo ? 'demo' : isLegacy ? 'legacy' : '',
     });
   }
@@ -123,25 +103,35 @@ if (rows.length === 0) {
 
 const scoped = rows.filter((r) => r.scoped);
 const width = Math.max(...rows.map((r) => r.slug.length));
+const verdict = (r) => {
+  const [lo, hi] = rangeFor(r.lang);
+  if (r.words < lo) return 'under';
+  if (r.words > hi && r.ceiling) return 'over';
+  return '';
+};
 
-const floorList = [...new Set(langs)]
-  .map((l) => `${l} ${floorFor(l)}`)
+const rangeList = [...new Set(langs)]
+  .map((l) => `${l} ${rangeFor(l).join('-')}`)
   .join(', ');
-console.log(`Post body word counts (floors: ${floorList}; long-form posts from 2026 on):
+console.log(`Post body word counts (range: ${rangeList}; long-form posts from 2026 on,
+ceiling flagged from ${CEILING_FROM}):
 `);
 
 for (const r of rows) {
-  const mark = r.scoped
-    ? r.words < floorFor(r.lang)
-      ? ' ← under floor'
-      : ''
-    : `  (${r.why}, not scoped)`;
+  const v = r.scoped ? verdict(r) : '';
+  const mark = !r.scoped
+    ? `  (${r.why}, not scoped)`
+    : v === 'under'
+      ? ' ← under range'
+      : v === 'over'
+        ? ' ← over range: cut, or state the reason'
+        : '';
   console.log(
     `  ${r.lang}  ${r.slug.padEnd(width)}  ${String(r.words).padStart(5)}${mark}`,
   );
 }
 
-const under = scoped.filter((r) => r.words < floorFor(r.lang));
+const flagged = scoped.filter((r) => verdict(r));
 const mean = scoped.length
   ? Math.round(scoped.reduce((a, r) => a + r.words, 0) / scoped.length)
   : 0;
@@ -149,8 +139,8 @@ const mean = scoped.length
 console.log(`
   ${rows.length} posts, ${scoped.length} in scope, mean ${mean} words across those.`);
 
-if (under.length > 0) {
+if (flagged.length > 0) {
   console.log(
-    `  ${under.length} under floor. Not a failure — see AGENTS.md, "Post length".`,
+    `  ${flagged.length} outside the range. Not a failure — see AGENTS.md, "Post length".`,
   );
 }

@@ -118,52 +118,35 @@ tags: [javascript, generative-art]
 Optional: `draft`, `demo` (related demo slug), `image` (featured image)
 
 A post Claude drafts from research goes through the **write → critique → questions → fix** loop
-(`.claude/skills/blog-writer/references/review-loop.md`): parallel EN/RU critic agents, then
+(`.claude/skills/blog-writer/references/review-loop.md`): the point in one sentence first,
+parallel EN/RU critics plus a cold reader with no context, then
 questions to the author for anything only the author knows, then fixes to both versions.
 
 ### Post Length
 
-**Floor: 3,500 body words (English) / 3,100 (Russian)** for a long-form technical post.
-Measure it, do not estimate it:
+**Range: 1,500–3,000 body words (English) / 1,300–2,700 (Russian)** for a long-form
+post. Measure, do not estimate:
 
 ```
 node scripts/check-post-length.mjs [en|ru]
 ```
 
-**Why Russian gets its own number.** Measured across the seven 2026 post pairs, a
-Russian translation of identical content runs at **0.889** of its English source —
-range 0.855–0.926, so the ratio is stable rather than an artifact of one post.
-Russian has no articles and its cases do the work of prepositions; the same content
-is genuinely fewer words. Holding it to 3,500 would measure the language, not the
-post. 3,500 × 0.889 = 3,111, rounded down to 3,100; the rounding is the only
-judgement, the ratio is measured. Re-derive it by running the script with no
-language argument and comparing the two columns.
+**Why a ceiling.** Until 2026-12-07 this was a 3,500-word floor with no upper bound, and
+posts drifted to a mean of about 4,000 words. The 12-04 post on agent verbosity ran 4,611
+and a reader called it verbose itself: they lost the thread, the facts read as a pile, and
+the conclusion was unclear. A floor only ever asks for more; the reader pays for every word.
 
-The script counts **body prose only** — frontmatter, code fences, Mermaid blocks,
-tables, image markup and MDX imports are stripped — so its numbers run 10–15% below
-a naive `wc -w`. The floor is set against the script's metric, not against the file.
+**Over 3,000 needs a reason** the author agrees to, such as a diary covering many days.
+"More examples of the same point" is not one: keep the two or three strongest and link the
+rest. Under 1,500 is fine for a small subject; never pad.
 
-**Scope.** The floor applies to posts dated 2026 or later that carry no `demo` field.
-It does not apply to:
+**Russian** runs at 0.889 of identical English content (measured over seven 2026 pairs,
+range 0.855–0.926), so its numbers are the English ones × 0.889, rounded.
 
-- **Demo write-ups** (posts with `demo:`). The embedded canvas is the artifact and the
-  prose is a caption; the 2017 posts are 27–350 words and that is correct.
-- **Posts before 2026.** Legacy, counted and shown, never measured.
-
-**It warns, it never fails.** A short post is worse than it should be; it is not
-incorrect. A gate that blocked a commit over prose length would be disabled the first
-time a genuinely short post was the right call, and then it would be worth less than
-nothing. A human decides.
-
-**Why a floor exists at all.** The blog had no stated length and nothing measuring one.
-Six posts written 2026-09-10 to 2026-09-15 came in at 1,551–1,990 words against the
-2,163 of the post preceding them, trending down — the newest were the shortest. Nobody
-chose that; it is what happens to a number nothing prints.
-
-**The floor is not a target to pad toward.** Length comes from material — more of the
-real reasoning, the measurements, the rejected alternatives, the things that did not
-work. If a post cannot reach the floor on material, it is the wrong length _or_ the
-wrong scope, and the fix is a bigger subject, never more words about a small one.
+The script counts **body prose only** (no frontmatter, code, Mermaid, tables, images,
+imports), so it reads 10–15% below `wc -w`. It applies to posts from 2026 without a `demo:`
+field; the ceiling only flags posts dated 2026-12-07 or later. **It warns, never fails:**
+the author decides.
 
 ### Interactive Demos
 
