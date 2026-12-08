@@ -7,13 +7,13 @@ description: 'The agent-coding workflow I refined over one real project: externa
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-> **Revised on 8 December 2026:** shorter, with a list of lessons learned since, and without links to the agent skills, which now live in a private repository.
+> **Revised on 8 December 2026.**
 
 For five or six years my GitHub showed almost nothing outside paid work. The last personal things on this blog are from 2017: fractals, L-systems, small creative-coding pieces. Then a gap.
 
 Agent coding closed the gap, but not because the agents type code for me. I stopped spending most of my time writing code by hand and started spending it on plans and architecture. That let me keep quality high while moving fast, and it made building for its own sake worth doing again.
 
-This post describes that workflow as it took shape on one project: a [desktop trading-analysis application](https://github.com/IgorKonovalov/market-analyzer) that an agent drives over MCP, a standard way for an agent to call a program's tools. The application is not the point; the workflow is.
+This post describes that workflow as it took shape on one project: a [desktop trading-analysis application](https://github.com/IgorKonovalov/market-analyzer) that an agent drives over MCP, a standard way for an agent to call a program's tools.
 
 ## It began as a defect, not a design
 
@@ -48,15 +48,11 @@ flowchart TB
 `}
 />
 
-Two properties matter more than the boundaries.
+A skill called without a task waits. If I route to `architect` and say nothing, it does not scan the docs tree to guess what I want. It says what it owns and stops. Scanning the repository to guess intent burns context for nothing, so it is forbidden; a skill reads files only once it has a concrete task.
 
-First, a skill called without a task waits. If I route to `architect` and say nothing, it does not scan the docs tree to guess what I want. It says what it owns and stops. Scanning the repository to guess intent burns context for nothing, so it is forbidden; a skill reads files only once it has a concrete task.
-
-Second, the boundaries encode domain rules, not just file ownership. The analyst skills report conditions and may not recommend an action: conditions are facts, decisions are mine. Only `advisor` may cross that line: its output is always labelled advisory and backed by a backtest or forecast, and it places no orders. The exception lives in one skill and cannot leak into the others. A skill boundary is a place to enforce a rule, not only a way to split files.
+The boundaries also encode domain rules, not just file ownership. The analyst skills report conditions and may not recommend an action: conditions are facts, decisions are mine. Only `advisor` may cross that line: its output is always labelled advisory and backed by a backtest or forecast, and it places no orders. The exception lives in one skill and cannot leak into the others. A skill boundary is a place to enforce a rule, not only a way to split files.
 
 ## Plans state _what_; ADRs state _why_
-
-These are two different documents, and keeping them apart is half the value.
 
 A **plan** says what is being built and how: an ordered list of phases, each its own commit, each tagged with the owning skill and a concrete "done when". Once the last phase lands and passes review, the plan moves to `plans/done/`. A phase quoted verbatim from [the plan that added the advisor layer](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/plans/done/0038-advisor-layer.md):
 
@@ -71,7 +67,7 @@ A **plan** says what is being built and how: an ordered list of phases, each its
   analyst-internal modules.
 ```
 
-The "done when" clause is the mechanism. It does not say "implement the advisor". It makes claims you can check: a validation error on a missing basis, identical output for identical input, an import check on the AST. A vague plan cannot be checked, and the implementer quietly ignores it. Each plan also lists what it does _not_ do, which bounds scope as firmly as the phases.
+The "done when" does not say "implement the advisor"; it lists claims you can check: a validation error on a missing basis, identical output for identical input, an import check on the AST. A vague plan cannot be checked, and the implementer quietly ignores it. Each plan also lists what it does _not_ do, which bounds scope as firmly as the phases.
 
 An **ADR** (architecture decision record) records why one option won over the others, and it is append-only. An accepted ADR is never edited; a later one supersedes it and links back. The result is a readable history: [one ADR](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0001-tauri-vs-electron.md) chose Tauri for the shell, and [a later one](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0005-desktop-shell-electron.md) replaced it with Electron. The most useful section is the list of rejected options with reasons, for example why charts are not rendered in the terminal:
 
@@ -84,7 +80,7 @@ libraries. The alternative reads as "consistent" but trades product value for
 ideological purity.
 ```
 
-When the same idea comes back months later, the counter-argument is already written down. Numbered plans and ADRs are the first thing I would adopt; everything else here rests on them.
+When the same idea comes back months later, the counter-argument is already written down.
 
 ## Design, implementation and review are three separate sessions
 
@@ -97,10 +93,6 @@ Fresh review has its own failure mode, and I hit it. Early close reviews came ba
 - `sidecar-supervisor.spec.ts` asserted `expect(pid).toBeGreaterThan(0)` against an arbitrary process, a tautology that passed while testing nothing. "3 of 4 specs pass" hid that one of the three was a stub.
 - `security.spec.ts` promised a "cross-origin fetch is blocked by CSP" check in its docstring, but no such test existed. The claim lived only in a comment.
 - A load-path fix in a later phase un-skipped `ohlcv-view.spec.ts`, which then failed and exposed a real empty-state bug that had been hiding.
-
-All three pass a "tests are green" check. Reading the assertions catches them, and that is now the reviewer's explicit job.
-
-The lifecycle:
 
 <Mermaid
   code={`
@@ -127,7 +119,7 @@ Once more than one agent works in a repository, you cannot rely on the model cho
 
 The domain rules are enforced the same way. No lookahead: a strategy may not use prices from the future, so a decision at bar _i_ sees only bars up to _i_, enforced by an `as_of` guard in the single data layer that both live and backtest paths use. Determinism: a golden test, which compares output against a saved reference, requires byte-identical backtest results across processes. Dependencies are pinned exactly and refused until they are fourteen days old.
 
-An agent can run unattended only if its failure modes are fenced in. The guardrails are what let me look away.
+These fences are what let me leave an agent running unattended.
 
 ## Parallelism underdelivered
 
@@ -156,7 +148,7 @@ The gain was smaller than I expected. Time saved by parallel coding mostly goes 
 
 ## What I learned along the way
 
-If you are starting with agents, this is what I would do, roughly in this order. The first two matter most; everything else rests on them.
+If you are starting with agents, I would do this, in this order. The first two matter most.
 
 1. **Start with a plan, not a prompt.** Before any code, have the agent write what it will build, in phases, each with a "done when" you can check. Read it and approve it. This alone stops most of the drift.
 2. **Write down why, separately.** When you choose between two options, a short decision record with the rejected option and the reason saves you the same argument a month later.
@@ -165,14 +157,14 @@ If you are starting with agents, this is what I would do, roughly in this order.
 5. **Turn a repeated instruction into a check.** If you have told the agent the same thing twice, put it in a hook, a test or a script that fails, not in a longer prompt.
 6. **Keep irreversible commands away from the agent.** Let it commit; push yourself. A bad local commit is cheap to fix; a rewritten history is not.
 7. **Start with one agent.** Parallel sessions look faster, but you have to review all of them. Add a second only when the first runs without you.
-8. **Watch how much the agents write, not only what they deliver.** Plans can keep closing on time while documents and settings pile up until nobody can read them. Ask every plan what it removes. I wrote about this in [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/).
+8. **Watch how much the agents write, not only what they deliver.** Plans can keep closing on time while documents and settings pile up until nobody can read them. Ask every plan what it removes.
 9. **Stay at the screen sometimes.** Whether a picture looks right or a feature feels right, only a person can judge. Agents will keep turning the same knob without you.
 
 For me the gain was not mainly speed. For years I wrote code only for work; now I spend my time on plans and architecture instead of boilerplate, and I have the energy for personal projects again.
 
 ## What came next
 
-This post became the first of a series. The later posts follow the same harness as it changed and met bigger projects:
+Later posts in the series:
 
 - [The harness, revised](/projects/2026/09/11/the_harness_revised/): five changes to the harness two months later.
 - [How 315 markdown files stay true](/projects/2026/09/12/how_315_markdown_files_stay_true/): gates that keep the documentation from drifting.
