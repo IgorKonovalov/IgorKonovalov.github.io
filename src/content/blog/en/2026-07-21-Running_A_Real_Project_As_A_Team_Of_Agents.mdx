@@ -146,6 +146,14 @@ The gain was smaller than I expected. Time saved by parallel coding mostly goes 
 
 `skill-creator` runs a skill on a set of prompts with and without the skill, grades the outputs against written assertions, and reports pass rate, token cost and latency. It also tunes the description field, the text that decides whether a skill triggers at all, by measuring trigger accuracy on held-out queries. Writing skills becomes a loop with measured results instead of guesswork.
 
+## The same ideas today, on a voxel engine
+
+Since October I have used this workflow on [Svet](https://github.com/IgorKonovalov/voxel-engine), a voxel engine in Rust. Plans, decision records and fresh review stayed. Three things changed:
+
+- **My approval is the "go".** One orchestrating session starts an agent for each approved plan, each in its own worktree, merges what passes review, and brings me only the questions. The idea first ran on another project, in [Approval is the go](/projects/2026/09/26/approval_is_the_go/).
+- **The amount of text is checked.** The agents wrote far more than anyone read ([Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/)). Now every plan says what it removes, CI caps settings and code size, and every week a fresh model that wrote none of the code reviews the project.
+- **A rule enforced by a check is not repeated in prose.** The instructions every agent reads at start only point to the hook or script that enforces a rule, and their total length is capped.
+
 ## What I learned along the way
 
 If you are starting with agents, I would do this, in this order. The first two matter most.
@@ -157,7 +165,7 @@ If you are starting with agents, I would do this, in this order. The first two m
 5. **Turn a repeated instruction into a check.** If you have told the agent the same thing twice, put it in a hook, a test or a script that fails, not in a longer prompt.
 6. **Keep irreversible commands away from the agent.** Let it commit; push yourself. A bad local commit is cheap to fix; a rewritten history is not.
 7. **Start with one agent.** Parallel sessions look faster, but you have to review all of them. Add a second only when the first runs without you.
-8. **Watch how much the agents write, not only what they deliver.** Plans can keep closing on time while documents and settings pile up until nobody can read them. Ask every plan what it removes.
+8. **Watch how much the agents write, not only what they deliver.** Plans can keep closing on time while documents and settings pile up until nobody can read them.
 9. **Stay at the screen sometimes.** Whether a picture looks right or a feature feels right, only a person can judge. Agents will keep turning the same knob without you.
 
 For me the gain was not mainly speed. For years I wrote code only for work; now I spend my time on plans and architecture instead of boilerplate, and I have the energy for personal projects again.
