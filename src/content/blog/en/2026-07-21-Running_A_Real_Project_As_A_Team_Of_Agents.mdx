@@ -7,23 +7,25 @@ description: 'The agent-coding workflow I refined over one real project: externa
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-For five or six years my GitHub shows almost nothing outside of paid work. The last personal things on this blog are from 2017 — fractals, L-systems, small creative-coding pieces. Then a gap.
+> **Revised on 8 December 2026:** shorter, with a list of lessons learned since, and without links to the agent skills, which now live in a private repository.
 
-What closed the gap was agent coding, but not for the reason people usually give. The agents do not simply type code for me. What changed is that I stopped spending most of my time producing code by hand, and started spending it on plans and architecture instead. That shift is what let me keep quality high while iterating quickly, and it is what made building for its own sake worth doing again.
+For five or six years my GitHub showed almost nothing outside paid work. The last personal things on this blog are from 2017: fractals, L-systems, small creative-coding pieces. Then a gap.
 
-This post describes the workflow behind that, refined over a single real project: a [desktop trading-analysis application](https://github.com/IgorKonovalov/market-analyzer). The application itself is not the point here — briefly, it is a Python sidecar (FastAPI on loopback) driven by an agent over MCP, with an Electron viewer that only renders — but the workflow around it is. That workflow has now produced **109 completed plans, 107 architecture decision records, 56 MCP tools, and 10 skills**, built solo over a few months. What follows is the part worth copying.
+Agent coding closed the gap, but not because the agents type code for me. I stopped spending most of my time writing code by hand and started spending it on plans and architecture. That let me keep quality high while moving fast, and it made building for its own sake worth doing again.
+
+This post describes that workflow as it took shape on one project: a [desktop trading-analysis application](https://github.com/IgorKonovalov/market-analyzer) that an agent drives over MCP, a standard way for an agent to call a program's tools. The application is not the point; the workflow is.
 
 ## It began as a defect, not a design
 
-I did not set out to build a team of agents. I was addressing one specific failure: context loss.
+I did not set out to build a team of agents. I was fixing one failure: context loss.
 
-Over a long session the model drifts. It forgets decisions made an hour earlier, re-derives them incorrectly, and contradicts its own earlier output. The correction is to stop holding the context inside the conversation and to write it down outside the model, in durable documents. Martin Fowler's note on [context anchoring](https://martinfowler.com/articles/reduce-friction-ai/context-anchoring.html) describes the same principle: anchor the model on stable external context rather than relying on its memory. A secondary benefit is that external context is legible to a human — you can read it and inspect the diagrams, which is not true of tokens in a context window.
+Over a long session the model drifts. It forgets decisions made an hour earlier, re-derives them wrongly, and contradicts itself. The fix is to stop keeping the context in the conversation and write it down in durable documents. Martin Fowler calls this [context anchoring](https://martinfowler.com/articles/reduce-friction-ai/context-anchoring.html). A bonus: I can read those documents myself, which I cannot do with a context window.
 
-Writing good plans, however, requires a session whose only responsibility is writing plans, holding the relevant templates and conventions in context and nothing else. That constraint produced the `architect` skill. Implementing those plans requires a separate session holding the coding conventions and quality gates. That produced `dev`. The division of labour was not imposed top-down; it fell out of the decision to externalize context into plans.
+Writing good plans needs a session that does nothing else, with only the plan templates and conventions in context. That became the `architect` skill. A skill is a folder of instructions the agent loads for one kind of work. Implementing the plans needs a separate session with the coding conventions and quality gates. That became `dev`. Nobody designed the division of labour; it fell out of moving context into plans.
 
 ## The roles
 
-There are now [ten skills](https://github.com/IgorKonovalov/market-analyzer/tree/main/.claude/skills), each governed by one rule: one skill, one responsibility, one bounded region of the codebase. The ownership map is explicit:
+Each skill follows one rule: one responsibility, one bounded part of the codebase. The ownership map is explicit:
 
 <Mermaid
   code={`
@@ -46,17 +48,17 @@ flowchart TB
 `}
 />
 
-Two properties of these skills matter more than the boundaries themselves.
+Two properties matter more than the boundaries.
 
-First, on a bare invocation, a skill waits. If I route to `architect` without stating a task, it does not read files or scan the docs tree to infer what I might want. It states what it owns and stops. Repository scanning to determine intent is the precise behaviour that consumes context for no return, so it is prohibited; reads are task-grounded, performed only once a concrete task exists.
+First, a skill called without a task waits. If I route to `architect` and say nothing, it does not scan the docs tree to guess what I want. It says what it owns and stops. Scanning the repository to guess intent burns context for nothing, so it is forbidden; a skill reads files only once it has a concrete task.
 
-Second, the boundaries encode domain rules, not only file ownership. The analyst skills report conditions and are forbidden from recommending an action — conditions are facts, decisions are the user's. Exactly one skill, `advisor`, is permitted to cross that line, and only under a dedicated decision record (ADR-0029): its output is always labelled advisory, always carries a rationale and a backtested or forecasted basis, and it holds no keys and places no orders. The crossing exists in one layer and is prevented from leaking back into the analysts. The point generalizes: a skill boundary is a place to enforce a rule, not merely to partition files.
+Second, the boundaries encode domain rules, not just file ownership. The analyst skills report conditions and may not recommend an action: conditions are facts, decisions are mine. Only `advisor` may cross that line: its output is always labelled advisory and backed by a backtest or forecast, and it places no orders. The exception lives in one skill and cannot leak into the others. A skill boundary is a place to enforce a rule, not only a way to split files.
 
 ## Plans state _what_; ADRs state _why_
 
-These are two different documents, and separating them is half of the value.
+These are two different documents, and keeping them apart is half the value.
 
-A **plan** describes what is being built and how: an ordered list of phases, each shipping as its own commit, each tagged with the owning skill and a concrete "done when" criterion. A plan is disposable — once its final phase lands and passes review, the file is moved to `plans/done/`. A representative phase, quoted verbatim from [the plan that added the advisor layer](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/plans/done/0038-advisor-layer.md):
+A **plan** says what is being built and how: an ordered list of phases, each its own commit, each tagged with the owning skill and a concrete "done when". Once the last phase lands and passes review, the plan moves to `plans/done/`. A phase quoted verbatim from [the plan that added the advisor layer](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/plans/done/0038-advisor-layer.md):
 
 ```
 ### Phase 1 — advisor/ package: Recommendation model + fusion engine
@@ -69,9 +71,9 @@ A **plan** describes what is being built and how: an ordered list of phases, eac
   analyst-internal modules.
 ```
 
-The "done when" clause is the mechanism. It is not "implement the advisor"; it is a set of checkable behavioural claims — a validation error on a missing basis, byte-identical output on identical input, an AST-level import check. A plan phrased this way can be verified; a vague one cannot, and is quietly ignored by the implementer. Each plan also states explicitly what it does _not_ do, which bounds scope as firmly as the phase list.
+The "done when" clause is the mechanism. It does not say "implement the advisor". It makes claims you can check: a validation error on a missing basis, identical output for identical input, an import check on the AST. A vague plan cannot be checked, and the implementer quietly ignores it. Each plan also lists what it does _not_ do, which bounds scope as firmly as the phases.
 
-An **ADR** records why a decision was taken over the alternatives, and it is append-only. An accepted ADR is never edited; it is superseded by a later one that references it. This produces a readable decision history: [ADR-0001](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0001-tauri-vs-electron.md) chose Tauri for the shell, [ADR-0005](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0005-desktop-shell-electron.md) superseded it with Electron; [ADR-0003](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0003-vendoring-strategy.md) set a vendoring policy, [ADR-0009](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0009-rewrite-data-layer-in-house.md) superseded it with an in-house data layer; [ADR-0014](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0014-mcp-as-second-sidecar-protocol.md) framed MCP as a secondary protocol, [ADR-0015](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0015-claude-code-primary-control-surface.md) refined it into the primary control surface one day later. The section that earns its keep is the list of rejected options with reasons — for example, on why charts are not rendered in the terminal:
+An **ADR** (architecture decision record) records why one option won over the others, and it is append-only. An accepted ADR is never edited; a later one supersedes it and links back. The result is a readable history: [one ADR](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0001-tauri-vs-electron.md) chose Tauri for the shell, and [a later one](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0005-desktop-shell-electron.md) replaced it with Electron. The most useful section is the list of rejected options with reasons, for example why charts are not rendered in the terminal:
 
 ```
 ## Alternatives considered
@@ -82,23 +84,23 @@ libraries. The alternative reads as "consistent" but trades product value for
 ideological purity.
 ```
 
-Months later, when the same idea resurfaces, the ADR has already recorded the counter-argument. Numbered plans and ADRs are the first thing I would recommend adopting; every other practice here rests on them. Plan and ADR numbers are independent sequences, assigned from a tracked next-free number so that parallel sessions do not collide on them.
+When the same idea comes back months later, the counter-argument is already written down. Numbered plans and ADRs are the first thing I would adopt; everything else here rests on them.
 
-## Design, implementation, and review are three separate sessions
+## Design, implementation and review are three separate sessions
 
-The observation that reorganized the whole workflow is this: an agent's attention is constrained not only by token budget but by its own implementation history. The session that wrote a piece of code is a poor reviewer of it, because it reads the code it intended to write rather than the code actually present.
+The session that wrote the code is a poor reviewer of it: it reads the code it meant to write, not the code that is there.
 
-Consequently, review is a fresh `architect` session with no memory of the implementation, evaluating the entire plan against the agreed design. Moving to that arrangement reduced defects substantially.
+So review is a fresh `architect` session with no memory of the implementation, checking the plan against the agreed design. Defects dropped noticeably.
 
-Fresh review has a failure mode of its own, which I encountered directly. Early close reviews returned clean almost every time — "no changes required" — and the application nonetheless sometimes failed to run. A review that always passes is not reviewing. The corrective was to give the review concrete obligations rather than a general instruction to "check the work." The reviewer now opens the named test files and reads the assertion bodies; a green CI run is not accepted as evidence. This came out of specific incidents in [the very first plan](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/plans/done/0001-bootstrap.md):
+Fresh review has its own failure mode, and I hit it. Early close reviews came back clean almost every time ("no changes required"), and the application still sometimes failed to start. A review that always passes is not reviewing. The fix was concrete duties instead of "check the work": the reviewer opens the named test files and reads the assertions, and a green CI run does not count as evidence. This came from real cases in [the very first plan](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/plans/done/0001-bootstrap.md):
 
-- `sidecar-supervisor.spec.ts` asserted `expect(pid).toBeGreaterThan(0)` against an arbitrary process — a tautology that passed while testing nothing. "3 of 4 specs pass" concealed that one of the three was a stub.
-- `security.spec.ts` promised a "cross-origin fetch is blocked by CSP" assertion in its docstring, but the file contained no such test. The claim lived only in a comment.
-- A load-path fix in a later phase unblocked a previously-skipped spec, `ohlcv-view.spec.ts`, which then failed and exposed a real empty-state bug that had been latent.
+- `sidecar-supervisor.spec.ts` asserted `expect(pid).toBeGreaterThan(0)` against an arbitrary process, a tautology that passed while testing nothing. "3 of 4 specs pass" hid that one of the three was a stub.
+- `security.spec.ts` promised a "cross-origin fetch is blocked by CSP" check in its docstring, but no such test existed. The claim lived only in a comment.
+- A load-path fix in a later phase un-skipped `ohlcv-view.spec.ts`, which then failed and exposed a real empty-state bug that had been hiding.
 
-Each of these passes a naive "tests are green" check. Reading the assertions catches them. That is now the reviewer's explicit job.
+All three pass a "tests are green" check. Reading the assertions catches them, and that is now the reviewer's explicit job.
 
-The lifecycle, end to end:
+The lifecycle:
 
 <Mermaid
   code={`
@@ -109,27 +111,27 @@ flowchart LR
 `}
 />
 
-The implementer commits once per phase and never pushes; fixes are made forward, never by amending history. The advisor plan, for instance, landed as two phase commits ([`47e7ac9`](https://github.com/IgorKonovalov/market-analyzer/commit/47e7ac9), [`339885e`](https://github.com/IgorKonovalov/market-analyzer/commit/339885e)) followed by two fix-forward commits ([`97099a5`](https://github.com/IgorKonovalov/market-analyzer/commit/97099a5), [`6455786`](https://github.com/IgorKonovalov/market-analyzer/commit/6455786)) when review found the package importing a tool module instead of a domain surface. The close ceremony is a fixed sequence: flip the plan's status to `done` and `git mv` it into `done/`, move any paired ADRs from proposed to accepted, refresh the plan and ADR indexes, reconcile the affected living specs, merge the implementation branch if one exists, and bump the version once for the whole plan (`feat` to a minor, `fix` to a patch). The implementer performs none of these; separating authorship from closure is the point.
+The implementer commits once per phase, never pushes, and fixes forward instead of rewriting history. When review found the advisor package importing a tool module instead of a domain interface, the fix came as new commits on top. Closing a plan is a fixed sequence: move it to `done/`, accept its ADRs, refresh the indexes, merge the branch, bump the version. The reviewer does it, never the implementer.
 
-## Handoffs are a defined protocol
+## Handoffs follow a protocol
 
-Because every phase carries an owner-skill tag — drawn from a fixed vocabulary of `dev`, `ui-builder`, `strategy-author`, `backtester`, and `human` — a plan that spans domains hands off deterministically. The active skill implements the contiguous run of phases it owns, commits, and transfers control at the boundary. For the `dev`↔`ui-builder` pair the transfer is automated in-session; for the others it is a manual paste into a fresh session. In every case the receiving skill restates the remaining work and waits for an explicit "go" before writing code. The automation removes the copy-paste step, not the approval gate.
+Every phase carries an owner tag from a closed list of skills, plus `human`, so a plan that spans domains hands off without guesswork. The active skill implements its run of phases, commits, and hands over at the boundary. Between `dev` and `ui-builder` the handoff happens inside the session; for the others I paste it into a fresh one. Either way, the receiving skill restates the remaining work and waits for an explicit "go" before writing code. Automation removes the copy-paste, not the approval.
 
-## Guardrails are enforced in code, not requested in prose
+## Guardrails live in code, not in prose
 
-Once more than one agent operates on one repository, cooperation cannot depend on the model choosing to behave. Two sessions sharing a working tree will stage each other's unfinished files; this happened before it was prevented. The prevention is mechanical rather than advisory:
+Once more than one agent works in a repository, you cannot rely on the model choosing to behave. Two sessions sharing a working tree staged each other's unfinished files before this was blocked:
 
-- A pre-commit hook rejects broad staging outright — `git add -A`, `git add .`, `--all`, and the `:/` pathspec are all denied. Staging is by explicit path or it does not happen.
-- Destructive and history-rewriting operations — `push`, `reset`, `rebase`, `commit --amend`, `commit --no-verify` — are denied by rule. The agents commit; I push.
-- Even the commit-message path is hardened after a real failure: commit [`db7f17b`](https://github.com/IgorKonovalov/market-analyzer/commit/db7f17b) aborted on its first attempt because an em-dash and internal quotes in the message body were parsed by the shell as separate pathspecs. Commit messages are now constrained to plain ASCII for exactly that reason.
+- A hook, a script that runs before every agent command, rejects broad staging: `git add -A`, `git add .`, `--all` and the `:/` pathspec are all denied. Files are staged by explicit path or not at all.
+- `push`, `reset`, `rebase`, `commit --amend` and `commit --no-verify` are denied by rule. The agents commit; I push.
+- Commit messages are plain ASCII after a real failure: commit [`db7f17b`](https://github.com/IgorKonovalov/market-analyzer/commit/db7f17b) failed on its first attempt because the shell split an em-dash and quotes in the message body into separate pathspecs.
 
-The domain non-negotiables are enforced the same way, in code rather than in reminders. No lookahead bias: a decision at bar _i_ may see only bars up to _i_, enforced by an `as_of` guard at the single data-provider layer that both live and backtest paths share. Determinism: the backtest engine's golden test asserts cross-process byte-identical output under `model_dump(exclude={"run_id", "started_at", "finished_at"})`, so any non-determinism in the financially-meaningful path fails a test. Dependencies are pinned exactly (`==X.Y.Z`, no ranges) and refused until they are at least fourteen days old, which is likewise checked at resolution rather than trusted.
+The domain rules are enforced the same way. No lookahead: a strategy may not use prices from the future, so a decision at bar _i_ sees only bars up to _i_, enforced by an `as_of` guard in the single data layer that both live and backtest paths use. Determinism: a golden test, which compares output against a saved reference, requires byte-identical backtest results across processes. Dependencies are pinned exactly and refused until they are fourteen days old.
 
-The purpose of all this is not distrust for its own sake. It is that an agent can only be left to run unattended if its failure modes are fenced. The guardrails are what make looking away possible.
+An agent can run unattended only if its failure modes are fenced in. The guardrails are what let me look away.
 
-## Parallelism: the part that underdelivered
+## Parallelism underdelivered
 
-The intended endgame was fan-out: several plans in flight at once, each agent in its own git worktree so that no two share a working tree, all landing in parallel. The machinery for this exists — one worktree and branch per plan, a unique data directory per agent, and each sidecar bound to an OS-assigned port.
+The plan was fan-out: several plans at once, each agent in its own git worktree (a separate checkout of the same repository) with its own branch, data directory and port.
 
 <Mermaid
   code={`
@@ -144,23 +146,33 @@ flowchart TB
 `}
 />
 
-File isolation, however, does not remove every collision, and three survive it. Alembic migrations form one linear chain, so two plans that each add a migration produce two heads at merge with no clean runtime fix — such plans must not run in parallel. The shared index files and the next-free number are append points that race, so all plan and ADR numbers are assigned up front. And shared on-disk state is separated only by the per-agent data directory.
+Separate files do not remove every collision. Database migrations form one linear chain, so two plans that each add one cannot run in parallel. Shared indexes and the next free plan number race, so numbers are assigned up front.
 
-In practice the throughput gain was smaller than expected. Time saved by writing code concurrently is largely returned to orchestration and merging. More fundamentally, the constraint was never the agents' capacity; it was mine. Reviewing and steering several simultaneous sessions without losing quality exceeds the attention I actually have. I therefore run one well-managed loop far more often than several concurrent ones, and treat the parallel machinery as available rather than default. This is a limitation of the human in the loop, and worth stating plainly rather than overselling.
+The gain was smaller than I expected. Time saved by parallel coding mostly goes back into orchestration and merging. And the bottleneck was never the agents; it was me. Steering several sessions at once without losing quality takes more attention than I have, so I usually run one loop and go parallel only when needed.
 
-## Skills are developed empirically
+## Skills are tested like software
 
-One further point: the skills themselves are treated as software under test. A dedicated `skill-creator` runs a skill against a set of prompts with and without the skill present, grades the outputs against written assertions, and reports pass rate, token cost, and latency. It also optimizes the description field — the text that determines whether a skill triggers at all — by measuring trigger accuracy on held-out queries. Prompt and skill authoring is thereby an empirical loop with measured deltas, not a matter of intuition.
+`skill-creator` runs a skill on a set of prompts with and without the skill, grades the outputs against written assertions, and reports pass rate, token cost and latency. It also tunes the description field, the text that decides whether a skill triggers at all, by measuring trigger accuracy on held-out queries. Writing skills becomes a loop with measured results instead of guesswork.
 
-## What to take from this
+## What I learned along the way
 
-If only one practice is worth adopting, it is this: externalize context into numbered plans, and keep _why_ (ADRs) separate from _what_ (plans). Pulling the context out of the conversation and into durable, readable documents is the foundation; specialist skills, fresh-context review, mechanical guardrails, and worktree parallelism are all methods of protecting that foundation.
+If you are starting with agents, this is what I would do, roughly in this order. The first two matter most; everything else rests on them.
 
-The gain, for me, was not primarily speed. It was that personal projects became viable again. For years I wrote code only for work. I now spend that time writing plans and keeping the architecture honest rather than producing boilerplate by hand, and the result is that building things for their own sake is once again something I have the capacity to do.
+1. **Start with a plan, not a prompt.** Before any code, have the agent write what it will build, in phases, each with a "done when" you can check. Read it and approve it. This alone stops most of the drift.
+2. **Write down why, separately.** When you choose between two options, a short decision record with the rejected option and the reason saves you the same argument a month later.
+3. **Review in a fresh session.** Never ask the session that wrote the code whether it is correct. Open a new one, give it the plan and the changes, and have it read the tests themselves.
+4. **"Tests pass" in a message is not evidence.** It is a claim. Run the tests yourself, or let a program check the exit code.
+5. **Turn a repeated instruction into a check.** If you have told the agent the same thing twice, put it in a hook, a test or a script that fails, not in a longer prompt.
+6. **Keep irreversible commands away from the agent.** Let it commit; push yourself. A bad local commit is cheap to fix; a rewritten history is not.
+7. **Start with one agent.** Parallel sessions look faster, but you have to review all of them. Add a second only when the first runs without you.
+8. **Watch how much the agents write, not only what they deliver.** Plans can keep closing on time while documents and settings pile up until nobody can read them. Ask every plan what it removes. I wrote about this in [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/).
+9. **Stay at the screen sometimes.** Whether a picture looks right or a feature feels right, only a person can judge. Agents will keep turning the same knob without you.
+
+For me the gain was not mainly speed. For years I wrote code only for work; now I spend my time on plans and architecture instead of boilerplate, and I have the energy for personal projects again.
 
 ## What came next
 
-This post became the first of a series. The later posts follow the same harness as it changed, and as it met projects larger than this one:
+This post became the first of a series. The later posts follow the same harness as it changed and met bigger projects:
 
 - [The harness, revised](/projects/2026/09/11/the_harness_revised/): five changes to the harness two months later.
 - [How 315 markdown files stay true](/projects/2026/09/12/how_315_markdown_files_stay_true/): gates that keep the documentation from drifting.
@@ -168,7 +180,7 @@ This post became the first of a series. The later posts follow the same harness 
 - [A budget with a measurement beside it](/projects/2026/09/14/a_budget_with_a_measurement_beside_it/): non-functional requirements that actually bind.
 - [Approval is the go](/projects/2026/09/26/approval_is_the_go/): a conductor that runs approved plans to a merged main with nobody watching.
 - [What 207 commits are made of](/projects/2026/10/07/what_207_commits_are_made_of/): one day of two conductors on two repositories.
-- [Voxel engine, days thirteen to twenty-seven](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/): the place where the agents stopped and only a person at the screen could move the work on.
+- [Voxel engine, days thirteen to twenty-seven](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/): where the agents stopped and only a person at the screen could move the work on.
 - [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/): seven weeks into a voxel engine built by agents, how documents, settings and dormant code piled up, and why the factory needs a person in it.
 
 [Source (the project this workflow was refined on)](https://github.com/IgorKonovalov/market-analyzer)
