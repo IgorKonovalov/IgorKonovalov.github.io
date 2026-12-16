@@ -1,0 +1,170 @@
+---
+// Why a far slope shimmers: one row of screen pixels over a 2D staircase of
+// voxels, with the upscaler's jitter, the face or gradient normal, and the
+// light computed at the hit or stored per column cell.
+// Logic: src/scripts/demos/far-shimmer.ts.
+import '../../styles/viz.css';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const t =
+  lang === 'ru'
+    ? {
+        title: 'Откуда мерцает даль: воксели меньше пикселя',
+        sub: 'Камера смотрит сверху на склон из вокселей, собранный лестницей; солнце низко слева. Серая линия — один ряд пикселей экрана, синие лучи — куда смотрит каждый пиксель, точки — что он увидел. Под миром тот же ряд пикселей, как его показывает экран, а ниже — его история: каждый кадр новой строкой сверху. Ползунок уменьшает воксели, пока в один пиксель не поместится несколько. Джиттер сдвигает точку выборки каждого пикселя на долю пикселя в каждом кадре, как это делает апскейлер.',
+        size: 'вокселей в пикселе',
+        jitter: 'джиттер апскейлера',
+        normal: 'нормаль',
+        normals: ['грани', 'градиента'],
+        light: 'свет',
+        lights: [
+          'считается в точке попадания',
+          'хранится в ячейке, читается по следу пикселя',
+        ],
+        changed: 'пикселей изменилось за кадр',
+        vpp: 'вокселей в пикселе',
+        alt: 'Срез склона из вокселей со ступенями, над ним ряд пикселей и лучи к склону; под ним полоса пикселей и её история по кадрам. При мелких вокселях и джиттере история рябит, при хранимом свете — ровные вертикальные полосы.',
+        note: 'Двумерная модель того, что движок мерил в дальнем поле: доля пикселей, изменившихся больше чем на 4 из 255 за кадр при неподвижной камере. Нормаль грани даёт два значения яркости, ступень и подступёнок; нормаль градиента усредняет занятость соседних вокселей (в движке — 27 соседей) и даёт одно. Хранимый свет — среднее по ячейке в два вокселя, прочитанное по всем ячейкам под следом пикселя, как в ADR-0112. При одном вокселе на пиксель и больше дрожи нет ни в одном режиме.',
+      }
+    : {
+        title: 'Where the far shimmer comes from: voxels smaller than a pixel',
+        sub: 'The camera looks down at a slope of voxels that rises as a staircase; the sun is low on the left. The grey line is one row of screen pixels, the blue rays are where each pixel looks, the dots are what it saw. Under the world is that row of pixels as the screen shows it, and below that its history, each frame a new line at the top. The slider shrinks the voxels until several fit in one pixel. The jitter moves every pixel’s sample point by a fraction of a pixel each frame, as the upscaler does.',
+        size: 'voxels per pixel',
+        jitter: 'the upscaler’s jitter',
+        normal: 'normal',
+        normals: ['face', 'gradient'],
+        light: 'light',
+        lights: [
+          'computed at the hit',
+          'stored per cell, read over the pixel’s footprint',
+        ],
+        changed: 'pixels changed this frame',
+        vpp: 'voxels per pixel',
+        alt: 'A slice of a stepped voxel slope with a row of pixels above it and rays down to the slope; under it a strip of pixels and its frame-by-frame history. With small voxels and jitter the history is noisy; with stored light it is steady vertical bands.',
+        note: 'A 2D model of what the engine measured in the far field: the share of pixels that change by more than 4 of 255 levels per frame with the camera still. The face normal gives two brightnesses, tread and riser; the gradient normal averages the occupancy of the neighbouring voxels (27 in the engine) and gives one. The stored light is a mean per column cell of two voxels, read over every cell under the pixel’s footprint, as in ADR-0112. At one voxel per pixel or larger nothing shimmers in any mode.',
+      };
+---
+
+<figure
+  class="viz viz-wide far-shimmer"
+  data-far-shimmer
+  data-labels={JSON.stringify({ changed: t.changed, vpp: t.vpp })}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <canvas width="1024" height="648" tabindex="0" role="img" aria-label={t.alt}
+  ></canvas>
+  <div class="fs-controls">
+    <p class="fs-counter" aria-live="off"></p>
+    <label class="fs-size">
+      {t.size}
+      <input
+        type="range"
+        min="0.4"
+        max="3"
+        step="0.1"
+        value="2.5"
+        data-act="size"
+      />
+    </label>
+    <label><input type="checkbox" data-act="jitter" checked /> {t.jitter}</label
+    >
+    <fieldset>
+      <legend>{t.normal}</legend>
+      {
+        ['face', 'gradient'].map((v, i) => (
+          <label>
+            <input
+              type="radio"
+              name={`fs-normal-${lang}`}
+              value={v}
+              checked={i === 0}
+            />
+            {t.normals[i]}
+          </label>
+        ))
+      }
+    </fieldset>
+    <fieldset>
+      <legend>{t.light}</legend>
+      {
+        ['hit', 'stored'].map((v, i) => (
+          <label>
+            <input
+              type="radio"
+              name={`fs-light-${lang}`}
+              value={v}
+              checked={i === 0}
+            />
+            {t.lights[i]}
+          </label>
+        ))
+      }
+    </fieldset>
+  </div>
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+  canvas:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+  .fs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .fs-counter {
+    margin: 0;
+    flex: 1 1 100%;
+    font-family: var(--font-mono);
+    color: var(--color-text-secondary);
+  }
+  .fs-size {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 14rem;
+  }
+  .fs-size input {
+    flex: 1;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  legend {
+    float: left;
+    padding: 0;
+    margin-right: var(--space-2);
+    color: var(--color-text-secondary);
+  }
+</style>
+
+<script>
+  import { farShimmer } from '../../scripts/demos/far-shimmer';
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-far-shimmer]',
+  )) {
+    farShimmer(el);
+  }
+</script>

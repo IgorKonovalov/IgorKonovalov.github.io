@@ -1,0 +1,135 @@
+---
+// A view to a kilometre: ridges at growing distances, the far field on or
+// off, the aerial haze at the engine's two strengths, and the sun's height
+// fading the haze. Logic: src/scripts/demos/horizon-haze.ts.
+import '../../styles/viz.css';
+
+interface Props {
+  lang?: 'en' | 'ru';
+}
+
+const { lang = 'en' } = Astro.props;
+const t =
+  lang === 'ru'
+    ? {
+        title: 'Вид на километр: дальнее поле и дымка',
+        sub: 'Гряды холмов на расстояниях от 32 м до километра, вид с земли.',
+        far: 'дальнее поле',
+        haze: 'дымка',
+        hazes: ['нет', '×300, как в движке', '×1000, первый выбор'],
+        sun: 'высота солнца',
+        end: 'до этого выпуска мир заканчивался здесь',
+        farLabel: 'три грубых уровня до километра',
+        detail: 'полная детализация до 100 м',
+        km: 'км',
+        m: 'м',
+        alt: 'Ряды холмов уходят вдаль и бледнеют в дымке; при выключенном дальнем поле за ближними холмами только небо.',
+        note: 'Упрощённая модель: цвет каждой гряды смешивается с цветом дымки по exp(−β·d), где β даёт видимость около 3 км при ×300 и около 0,9 км при ×1000. Движок считает рассеяние в объёме 32×32×32 ячеек по модели Хиллера и освещает дымку солнцем и небом; здесь цвет подобран вручную.',
+      }
+    : {
+        title: 'A view to a kilometre: the far field and the haze',
+        sub: 'Ridges at distances from 32 m to a kilometre, seen from the ground.',
+        far: 'far field',
+        haze: 'haze',
+        hazes: ['off', '×300, as shipped', '×1000, the first pick'],
+        sun: 'sun height',
+        end: 'before this release the world ended here',
+        farLabel: 'three coarse levels to a kilometre',
+        detail: 'full detail to 100 m',
+        km: 'km',
+        m: 'm',
+        alt: 'Rows of hills recede and pale into haze; with the far field off there is only sky behind the near hills.',
+        note: 'A simplified model: each ridge’s colour is mixed toward the haze colour by exp(−β·d), with β set for about 3 km of visibility at ×300 and about 0.9 km at ×1000. The engine integrates the scattering in a 32×32×32 volume with Hillaire’s atmosphere and lights the haze with the sun and the sky; here the colours are picked by hand.',
+      };
+---
+
+<figure
+  class="viz viz-wide horizon-haze"
+  data-horizon-haze
+  data-labels={JSON.stringify({
+    end: t.end,
+    far: t.farLabel,
+    detail: t.detail,
+    km: t.km,
+    m: t.m,
+  })}
+>
+  <p class="viz-title">{t.title}</p>
+  <p class="viz-sub">{t.sub}</p>
+  <canvas width="1024" height="400" role="img" aria-label={t.alt}></canvas>
+  <div class="hh-controls">
+    <label><input type="checkbox" data-act="far" checked /> {t.far}</label>
+    <fieldset>
+      <legend>{t.haze}</legend>
+      {
+        ['off', 'light', 'heavy'].map((v, i) => (
+          <label>
+            <input
+              type="radio"
+              name={`hh-haze-${lang}`}
+              value={v}
+              checked={i === 1}
+            />
+            {t.hazes[i]}
+          </label>
+        ))
+      }
+    </fieldset>
+    <label class="hh-sun">
+      {t.sun}
+      <input type="range" min="2" max="60" step="1" value="12" data-act="sun" />
+    </label>
+  </div>
+  <p class="viz-note">{t.note}</p>
+</figure>
+
+<style>
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+  }
+  .hh-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    font-size: var(--text-sm);
+  }
+  .hh-sun {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex: 1 1 14rem;
+  }
+  .hh-sun input {
+    flex: 1;
+  }
+  fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-1) var(--space-3);
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  legend {
+    float: left;
+    padding: 0;
+    margin-right: var(--space-2);
+    color: var(--color-text-secondary);
+  }
+</style>
+
+<script>
+  import { horizonHaze } from '../../scripts/demos/horizon-haze';
+
+  for (const el of document.querySelectorAll<HTMLElement>(
+    '[data-horizon-haze]',
+  )) {
+    horizonHaze(el);
+  }
+</script>

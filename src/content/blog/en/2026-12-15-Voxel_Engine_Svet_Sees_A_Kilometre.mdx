@@ -1,0 +1,341 @@
+---
+title: 'Voxel engine: Svet sees a kilometre'
+date: 2026-12-15
+tags: ['voxel-engine', 'graphics', 'agents']
+description: 'The voxel engine draws land to a kilometre, has haze and a dawn mist, a canyon world with a lake and ruins, and a far field that shimmered for ten days until its light moved from the screen into the world. Two slices to play with: where the far shimmer comes from, and a view to the horizon.'
+---
+
+import BarChart from '../../../components/charts/BarChart.astro';
+import Screenshots from '../../../components/charts/Screenshots.astro';
+import Timeline from '../../../components/charts/Timeline.astro';
+import Mermaid from '../../../components/Mermaid.astro';
+import FarShimmer from '../../../components/demos/FarShimmer.astro';
+import HorizonHaze from '../../../components/demos/HorizonHaze.astro';
+
+Svet is at version 0.97, the first release since 4 December. As before, agents write the code; I decide what gets built and look at the screen. Frames and timings are from my laptop, an RTX 3080 Laptop GPU and a Ryzen 9, unless it says otherwise.
+
+<Timeline
+  title="Seventeen days by date"
+  sub="When each piece arrived."
+  groups={['far', 'light', 'world', 'tools']}
+  events={[
+    {
+      when: '30 Nov',
+      what: 'Seeded simulation tests that shrink a failure to a file; no seed found a bug',
+      group: 3,
+    },
+    {
+      when: '1 Dec',
+      what: 'A frame profiler with Tracy; colour in layers on the voxels and a Rich profile',
+      group: 3,
+    },
+    {
+      when: '2–3 Dec',
+      what: 'Bloom from glowing voxels; moss, spills and stains grown by shape; trees in four sizes',
+      group: 2,
+    },
+    {
+      when: '3 Dec',
+      what: 'The API cut to the names a game uses; three kinds of ore, a few veins as beacons',
+      group: 3,
+    },
+    {
+      when: '4 Dec',
+      what: 'First haze and mist on screen; the eye adapts half as much',
+      group: 1,
+    },
+    {
+      when: '5 Dec',
+      what: 'The far field’s first window; the carved canyon picked over the one built from noise',
+      group: 0,
+    },
+    {
+      when: '6–9 Dec',
+      what: 'The shimmer: gradient normals, a stop-gap, a relapse, the stored sun',
+      group: 0,
+    },
+    {
+      when: '8 Dec',
+      what: 'A fortress with a Gothic church on the hills; vines, clumps and flowers; shader hot reload',
+      group: 2,
+    },
+    {
+      when: '12 Dec',
+      what: 'Lighting at the render resolution; the editor as one window',
+      group: 1,
+    },
+    {
+      when: '13 Dec',
+      what: 'Spiders cast the sun’s shadow; the far field fills coarsest level first',
+      group: 1,
+    },
+    { when: '14 Dec', what: 'Far tree crowns keep their gaps', group: 0 },
+    {
+      when: '15 Dec',
+      what: 'The light’s fade-in moves into the shader; version 0.97',
+      group: 1,
+    },
+  ]}
+/>
+
+## A kilometre
+
+Until this month the world ended 154 metres from the camera. Full detail reached about 100 metres, coarse copies a little further; beyond that, sky. Now three coarser levels carry the ground to a kilometre.
+
+The levels are built from cells of 20, 40 and 80 centimetres, balls around the camera that hand over at about 90, 250 and 500 metres. Each coarse cell covers a two-by-two-by-two cube of cells half its size and is solid when at least four of those eight are, tree crowns excepted.
+
+The near world is ray-marched, every pixel walking through the voxels until it hits one. The far levels are meshed into quads and rasterised into a depth image, and the march stops there.
+
+<Mermaid
+  code={`flowchart TB
+    A["Stream workers generate the three coarse levels<br/>and mesh their faces into quads"] --> B["A raster pass draws the quads<br/>into a depth and record image"]
+    B --> C["The compute march walks the near voxels<br/>only as far as that depth"]
+    C --> D["A far hit reads its column cell's stored sun<br/>instead of casting a ray"]
+    D --> E["Where no coarse chunk is mirrored yet,<br/>the pixel shows the haze at the far limit"]`}
+/>
+
+On a fresh start the coarsest level is on screen in the first frame and finer cells replace it in place. The far field takes 714 MB of memory.
+
+<Screenshots
+  title="The far field"
+  sub="Rendered by the engine for its README, at 1600 × 900."
+  columns={2}
+  images={[
+    {
+      src: '/images/voxel-engine/svet-castle-skyline.webp',
+      alt: 'A voxel fortress at dusk under a violet sky with a rising moon: concentric walls with round towers, twin church spires behind them, and hills fading into haze beyond',
+      caption:
+        'The fortress at 18:30, the hills behind it fading into the haze',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-ruins-canyon.webp',
+      alt: 'Looking down a wide voxel canyon in the morning: a floor of grass and sand between steep orange rock walls hung with green, ruins on the right rim',
+      caption: 'A canyon of the ruins world at 09:00',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+<HorizonHaze />
+
+## The shimmer
+
+[The November post](/projects/2026/11/28/voxel_engine_svet_goes_outside/) told why the light wobbled outdoors: it was averaged on the screen, per pixel. The cure was one value per voxel face in the world.
+
+**4 December.** Before the first window the agents measured the far field at rest. The suspect was FSR 2, the upscaler: it renders fewer pixels than the screen has, rebuilds the rest from earlier frames, and for that jitters every sample point by a fraction of a pixel each frame. On a near wall the jitter lands on the same voxel. On a slope half a kilometre away a cell of 80 centimetres is less than a pixel, so each frame lands on another cell, another face, another answer about the sun. Camera still: 37 percent of far pixels changed between frames. Jitter frozen: 0.09.
+
+<BarChart
+  title="What moves a far pixel while the camera stands still"
+  sub="Share of far pixels that changed by more than 2 of 255 levels between frames, each input held in turn."
+  series={[{ name: 'far pixels changed' }]}
+  unit=" %"
+  rows={[
+    { label: 'nothing held', values: [37.19] },
+    { label: 'the shading normal held', values: [16.75] },
+    { label: 'the upscaler off', values: [0.47] },
+    { label: 'the jitter at one phase', values: [0.09] },
+    { label: 'everything held', values: [0] },
+  ]}
+  note="The forest vista at noon on the RTX, 64 frame pairs, before any fix. The normal is the direction a surface faces; holding it alone halves the change, so it was the first target."
+/>
+
+**5 and 6 December.** In the ruins I saw thin black lines shimmer on the distant mountains. On a far wall with cells a pixel wide, a pixel sampled a cell's top one frame and its side the next. The fix was a normal from the 27 neighbours of the hit instead of the face: count the solid ones, take the gradient, and a staircase reads as one slope. The change at rest fell by a third. Light at full resolution stopped the shimmer entirely but cut the frame rate to 22. A history for the far pixels only killed it on the move, but at rest the slopes went dark within 20 to 30 frames. A variant without the darkening shipped.
+
+**7 and 8 December: the relapse.** Seam work between near and far removed the averaging that history relied on, and the shimmer came back. On a slow pan the agents held the sun's visibility and the normal in turn; the chart below has the result. The sun carried most of it: for every far pixel the engine walked the column map toward the sun from the exact point the jittered ray had hit, and the top of a step and its side gave different answers.
+
+<BarChart
+  title="What moves a far pixel while the camera pans"
+  sub="Share of far pixels that changed by more than 4 of 255 levels per frame on a slow pan."
+  series={[{ name: 'far pixels changed' }]}
+  unit=" %"
+  rows={[
+    { label: 'as shipped', values: [15.15] },
+    { label: 'the sun’s visibility held', values: [20.12] },
+    { label: 'the normal held', values: [18.98] },
+    { label: 'both held', values: [1.65] },
+    { label: 'the sun off', values: [2.47] },
+  ]}
+  note="Measured on 8 December on the forest vista, RTX. Held alone, each leaves the other flipping; held together they remove the change."
+/>
+
+**9 December: the stored sun.** So the far sun left the pixel. Each column cell keeps a 16-byte record, how much of the sun disc it sees and the mean normal of its tops, refreshed when the sun steps or the terrain is dug. A pixel reads it blended over the ground it covers, so two jittered samples a hair apart read almost the same value. The far crowns were still smooth plastic domes.
+
+**9 to 12 December: the light at full size.** Every profile had lit the scene on a grid of half the render size, blurred it, and let FSR 2 upscale it again: two upscalers in a row, and the light moved in blocks of four pixels. Now the light is computed at the render resolution, and the default profile renders at half the output size instead of two thirds to pay for it. The change at rest fell to a quarter near the camera and to half in the far field.
+
+**14 December: the trees.** Under the four-of-eight rule a crown of sparse leaves became a solid dome at every far level. Now a cell under a crown is solid with the probability of its leaf share, by a hash of its position, and the far forest is speckled like the near one.
+
+**15 December.** Flying the hills, no shimmer anywhere, even on distant trees.
+
+In the slice below, shrink the voxels and watch the history strip: with the face normal it is noise, with the gradient normal it calms, with the light stored per cell it stands still.
+
+<FarShimmer />
+
+Everything that shimmered was computed from the pixel that happened to look: the face it hit, the point it hit, the block it shared a sample with. Everything that fixed it moved the answer into the world, where a cell has one normal, one sun record and one light, whoever looks. The numbers improved at every stage, but only the screen said when it was enough.
+
+## Air with distance
+
+A kilometre of land needs air in front of it. On 4 December the engine got aerial perspective: distant ground loses contrast and turns toward the sky's colour, warm at a low sun, and under the hills at dawn there is a ground mist.
+
+The haze is computed in a 32 × 32 × 32 volume in front of the camera from the same atmosphere tables as the sky. The mist is a separate layer up to eight metres above the ground. Both fade as the sun climbs and are nearly gone at 30 degrees. At a kilometre the haze passes a quarter of the light; the mist passes nothing past 300 metres. All of it costs 0.2 ms a frame.
+
+The first attempt blended the far ground toward the sky and looked like transparency, not haze. The shipped haze is a third of my first pick: three kilometres of visibility instead of 900 metres. No clouds yet.
+
+<Screenshots
+  title="Haze and mist"
+  sub="Rendered by the engine for its README, at 1600 × 900."
+  columns={2}
+  images={[
+    {
+      src: '/images/voxel-engine/svet-sunrise.webp',
+      alt: 'The sun just under a grassy voxel ridge at dawn, a wide golden glow through the mist over the crest, round tree crowns dim and pink in the haze',
+      caption:
+        'Sunrise at 06:20, the sun’s glow through the mist over the ridge',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-mist-forest.webp',
+      alt: 'Inside a voxel grove at dawn: tall dark trunks under round crowns, the far trunks fading into a pale mist, a sunlit valley beyond the trees',
+      caption: 'A grove at 06:30, its far trunks fading into the mist',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+## Canyons, a lake, ruins
+
+[The last post](/projects/2026/11/28/voxel_engine_svet_goes_outside/) ended with a target look: overgrown ruins in canyons, a lake, a long hazy view. It needed a world to show it in, so the engine got one: generic and, I hoped, beautiful.
+
+The canyon is carved by simulated erosion, the stream-power rule geologists use, three passes at cells of 8, 4 and 2 metres in whole numbers, about a second on one thread; the diagram has the steps. The result is a branching canyon 120 metres deep, its rock in 12 to 16 beds of six colours from red to cream, the hard beds sharpening into cliffs where a wall is steep. Each ruin has one collapse cut so nothing floats.
+
+<Mermaid
+  code={`flowchart TB
+    A["A flat plateau, 2 km square"] --> B["Flood from the outlets: every hollow fills"]
+    B --> C["Each cell drains to its steepest neighbour"]
+    C --> D["Where much water flows, the rock is cut"]
+    D --> E["Loose rock slides to 76° on hard beds, 45° on soft"]
+    E --> F["Three passes: cells of 8 m, 4 m, 2 m"]
+    F --> G["Rock beds in six colours; lakes and ruins on a 256 m lattice"]`}
+/>
+
+The first version, built from noise alone, looked mechanical; the carved one replaced it the same evening.
+
+Overgrowth grows by shape: stone under open sky becomes moss, the lip of a mossed ledge gets a spill, a side face under moss a dark stain, and vines hang from one point in eight. The hills got trees in four sizes, shrubs to giants of 58 metres, five species, in regions: a grove of giants here, a glade there.
+
+<Screenshots
+  title="The ruins world"
+  sub="Rendered by the engine for its README, at 1600 × 900."
+  columns={2}
+  images={[
+    {
+      src: '/images/voxel-engine/svet-ruins-lake.webp',
+      alt: 'A grassy voxel basin in the morning: a blue lake beyond sandy dunes, a ruined stone tower and broken walls in the middle distance, tall orange canyon walls hung with green on both sides',
+      caption: 'The lake in its canyon at 09:00',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-ruins-facade.webp',
+      alt: 'A tall ruined voxel tower overgrown with moss and vines, standing on grass and sand before a shadowed canyon wall in afternoon light',
+      caption: 'An overgrown ruin by the lake at 16:00',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+On the hills there is also a fortress with a Gothic church, every voxel an integer rule of its coordinate.
+
+<Screenshots
+  title="The fortress"
+  sub="The church has stained glass in six self-lit hues. The apse is still too dark at noon, and the glass does not yet colour the sunlight."
+  columns={2}
+  images={[
+    {
+      src: '/images/voxel-engine/svet-castle.webp',
+      alt: 'A voxel fortress at noon: two rows of tall cypresses on pale paving lead to an inner gate between round striped towers, a church’s west front and a red-cross banner above it',
+      caption: 'The fortress on the hills at noon, up the cypress way',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-castle-candles.webp',
+      alt: 'Looking up into a voxel church crossing: ribbed vaults meet under a dark lantern shaft, rose windows and stained-glass lancets glow on both sides, a gold mosaic apse and a row of candle flames below',
+      caption: 'The cave church’s crossing, lit by its candles and glass alone',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+## Less light code
+
+**One path.** On 4 December I [asked](/projects/2026/12/04/nobody_reads_79000_words_a_day/) what the engine overcomplicates. The answer: the smooth surface look, off by default since 1 November and alive in 31 files; the screen-space light history, off since November, still 600 lines of shader and 16 settings; and seven limits on the auto exposure the new eye made redundant. All of it left, 3,300 lines of Rust, 1,280 of shader, 17 flags, and not a pixel of the default picture changed. It should have gone sooner. The API was cut in the same sweep: the render package's root went from 267 public names to 48, the ones a game calls.
+
+**A fade written once.** When a chunk's light arrives from the bake thread it fades in over 16 frames. Until today the bake thread rewrote every fading block every frame, 18 writes per landing: 3.2 GB to the GPU per quiet outdoor run, and after a turn the writes queued so a slab's light landed seven to nine frames late. Now the block is written once and the shader does the fade: 0.26 GB per run, nothing waiting, 0.15 ms more in one pass.
+
+<Mermaid
+  code={`flowchart TB
+    subgraph before [Before]
+      A1["The bake thread rewrites the block<br/>on every frame of its fade"] --> A2["Every write crosses to the GPU<br/>and queues behind the frame's cap"]
+    end
+    subgraph after [Now]
+      B1["One write, the fade's start frame<br/>in the block's head"] --> B2["The shader mixes old and new<br/>by its own frame counter"]
+    end
+    A2 ~~~ B1`}
+/>
+
+**Shadows of creatures.** Spiders stood in full sun with no shadow, because a face's sun came from the column map or the baked record, which know nothing of creatures. Now the light pass walks their bounding boxes toward the sun in the same frame. Hard-edged: soft looked no different.
+
+**The eye** now compensates half a change, as eyes do: a place three stops darker than sunlit ground, a stop being a doubling of light, opens it by one and a half. Glowing ore blooms past its pixels; the cave's veins come in three brightnesses, one in twenty twelve times brighter, beacons across a dark hall.
+
+## Speed
+
+The far field is not free.
+
+<BarChart
+  title="A frame at rest, by pass"
+  sub="GPU milliseconds per frame in the default profile at 1920 × 1080 on the RTX, camera still, with the far field."
+  series={[
+    { name: 'ray march' },
+    { name: 'far raster' },
+    { name: 'temporal' },
+    { name: 'light, FSR 2, bloom, the rest' },
+  ]}
+  stacked
+  unit=" ms"
+  rows={[
+    { label: 'forest', values: [0.85, 3.59, 2.07, 2.95] },
+    { label: 'hills', values: [1.44, 1.78, 1.93, 2.87] },
+    { label: 'ruins', values: [1.73, 1.91, 2.69, 2.78] },
+    { label: 'cave', values: [0.67, 0, 0.21, 2.3] },
+  ]}
+  note="Measured on 15 December. The temporal pass blends each frame with the previous one. The same forest frame takes 74 ms on the laptop's AMD graphics, which stands in for weak hardware."
+/>
+
+The far raster and the temporal pass hold half of an outdoor frame. The raster pushes every quad of every face direction through the vertex stage, six vertices each, before the back faces are thrown away; drawing only the directions that face the eye is next. The temporal pass surprised me more: most of it is the gradient normal from 5 December, recomputed for every pixel every frame from 27 neighbours, twice at most pixels. Computing it once would cut 15 to 25 percent of the GPU frame.
+
+On the processor side, generation caught up with flight. At 12 metres a second over the hills the land fell behind: the hills generator rebuilt what the cave source had already built. It takes the built brick now, and a coarse copy of a chunk is not generated twice. At 30 metres a second the land still falls behind.
+
+<BarChart
+  title="Generation keeping up with flight"
+  sub="Milliseconds; lower is better."
+  series={[{ name: 'before' }, { name: 'after' }]}
+  unit=" ms"
+  rows={[
+    { label: 'one hills chunk, one thread', values: [2.9, 0.84] },
+    { label: 'catching up at 10 m/s, 95th percentile', values: [251, 89] },
+    { label: 'catching up at 30 m/s, 95th percentile', values: [308, 114] },
+  ]}
+  note="Ryzen 9 with 8 workers. The first row is the hills generator's cost per chunk; the other two are how long a chunk waits behind the camera's move."
+/>
+
+## What is next
+
+First, the picture while the world loads. Until a chunk's light is baked its faces show a guess; under a giant's crown the guess is dark, and the trunk reads nearly black for seven to eleven seconds. Shadows grow for twenty seconds as the far casters fill in last. Next, a covered face traces its own sky instead of a dark guess, and the coarsest level fills toward the sun first.
+
+Then the look: water on the ruins lake, grass as voxels, clouds, a night sky with stars. Mountains with 1.5 kilometres of relief. One forest instead of two tree systems. The fortress still has no far field, the spiders still walk in jerks, and the two slow passes above.
