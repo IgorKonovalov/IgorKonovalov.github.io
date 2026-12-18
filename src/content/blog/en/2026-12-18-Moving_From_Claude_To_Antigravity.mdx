@@ -3,10 +3,26 @@ title: 'Moving from Claude Code to Antigravity'
 date: 2026-12-18
 tags: ['agent-harness', 'agents', 'workflow']
 description: 'Why I left Claude Code for Antigravity, why local markdown and one shared harness repository made the switch take two days instead of a rewrite, and the three traps that actually bit during migration.'
+image: '/images/og/moving-to-antigravity.jpg'
 ---
 
 import Mermaid from '../../../components/Mermaid.astro';
 import BarChart from '../../../components/charts/BarChart.astro';
+
+<picture>
+  <source
+    srcset="/images/agent-harness/moving-to-antigravity.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/moving-to-antigravity.jpg"
+    alt="Editorial illustration showing a neat modular tray of markdown folders, plans, and skill cartridges lifting cleanly from a patched, cord-tangled console with an overflowing drawer of sticky notes into a clean hovering dock with matching slots."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
 
 Over the last two days I moved my daily coding workflow from Claude Code to Google Antigravity (`agy`). Moving the harness — the rules, skills, safety hooks and scripts wrapped around the agent — for my largest project, [Svet](/projects/2026/12/15/voxel_engine_svet_sees_a_kilometre/), took one day. Two more repositories moved the next morning.
 
