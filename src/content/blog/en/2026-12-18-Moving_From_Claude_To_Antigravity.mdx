@@ -1,0 +1,122 @@
+---
+title: 'Moving from Claude Code to Antigravity'
+date: 2026-12-18
+tags: ['agent-harness', 'agents', 'workflow']
+description: 'Why I left Claude Code for Antigravity, why local markdown and one shared harness repository made the switch take two days instead of a rewrite, and the three traps that actually bit during migration.'
+---
+
+import Mermaid from '../../../components/Mermaid.astro';
+import BarChart from '../../../components/charts/BarChart.astro';
+
+Over the last two days I moved my daily coding workflow from Claude Code to Google Antigravity (`agy`). Moving the harness — the rules, skills, safety hooks and scripts wrapped around the agent — for my largest project, [Svet](/projects/2026/12/15/voxel_engine_svet_sees_a_kilometre/), took one day. Two more repositories moved the next morning.
+
+The switch was easy because none of my real project context lived inside Claude. It also exposed the one place where vendor lock-in had still crept in.
+
+## Why I hit a breaking point on Claude
+
+In [early December](/projects/2026/12/04/nobody_reads_79000_words_a_day/) I wrote about verbosity in agent-written code and docs. Over the two weeks after that post, working on Claude Code crossed a line for me. Code came back sloppy and wordy, every plan took noticeably longer, and the agent kept going in circles — piling patch on top of patch instead of finding the root cause.
+
+The clearest example was a laptop bug that sat in my Linux setup notes for two weeks. After unplugging and replugging the charger on my ASUS Zephyrus G15, the AMD Ryzen 5900HS stuck at its 3.30 GHz base clock with no boost until a cold boot.
+
+- **3 December (Claude):** Built a udev rule and systemd service (`cpucap-restore`) to reset CPU frequency scaling on charger events, and wrote in its own handoff note: _"`nvidia-powerd` restarts on AC return; not involved."_
+- **13 December (Claude):** The 3.30 GHz cap started coming back three times a day with no charger event at all. Claude blamed firmware power notifications, suggested a kernel boot flag that I held off on, added a two-second background logger (`cpucap-logger`), and added workarounds to Svet's harness so builds could keep running on a capped CPU.
+- **17 December (Antigravity):** On day one of the switch, I pointed Antigravity at the five days of logger output. It found the real cause straight away. On charger plug-in, the laptop's power daemon started `nvidia-powerd` one to two seconds before `cpucap-restore` cleared the 3.30 GHz cap, so `nvidia-powerd` cached 3.30 GHz as its "uncapped" ceiling. Whenever the RTX 3080 woke up later, Dynamic Boost stepped the CPU down and then "uncapped" it back to 3.30 GHz, where it stuck for hours. The logs already held the proof: zero spontaneous caps during 28 hours with `nvidia-powerd` stopped, and zero stuck caps when it started uncapped. Restarting `nvidia-powerd` after clearing the cap fixed it. Nailing a two-week bug right away — that was cool.
+
+That pattern of stacking workarounds on top of an early wrong guess was what pushed me to leave.
+
+I was not alone in feeling something had gone sideways with Claude Code this year. Earlier in 2026 Anthropic published an [official quality postmortem](https://www.anthropic.com/news/claude-code-quality-reports) covering a 47-day regression caused by lowered default reasoning effort, a caching bug that wiped thinking history between turns, and a brevity prompt that hurt coding accuracy. Even after those fixes, autumn brought tighter effective quotas once the summer weekly limit boost expired, while Claude's Max and Ultra plans sit at $100 and $200 a month. On 15 December I switched every Svet agent onto Claude Fable (Anthropic's top-tier reasoning model, capped at half the weekly quota on Max and Ultra), and burning through quota just to watch it go in circles made me try Antigravity, which a friend had suggested.
+
+Two days is too early for a full cost breakdown or a verdict on long-horizon work. So far I have not hit a limit on a cheaper tier while working continuously on one project, and the output has been faster and less verbose.
+
+## Why the setup was easy to move
+
+If my rules had lived inside a web UI or scattered tool settings, moving all of these repositories would have meant rebuilding everything from scratch. Two earlier habits did almost all the work before I even decided to switch.
+
+First, every project keeps its own context local in git: numbered plans, architecture decision records (ADRs), coding conventions and test gates. Any agent that can read files and run shell commands starts with the same map.
+
+Second, on 6 December, while still on Claude Code, I moved the agent harnesses out of seven project repositories into one private repository (`LLM_Skills`): Svet (my Rust voxel engine), [Ritmolux](/projects/2026/09/11/the_harness_revised/) (a music visualizer), [d2-recon](/projects/2026/10/27/diablo_ii_days_twelve_to_seventeen/) (a Diablo II reverse-engineering project), this site, [market-analyzer](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) (a desktop trading-analysis app), and two smaller private apps. Each repo stopped tracking `.claude/` and wired to `LLM_Skills` through a short shell script (`link.sh`). Shared skills that named no project went into `shared/`.
+
+When I started migrating to Antigravity on 17 December, all 28 `SKILL.md` files (each a short entry file pointing to reference docs loaded on demand) and every safety hook lived in one repository. Out of those 28 skills, **27 needed zero structural changes**. Both tools read the same `name` and `description` YAML frontmatter and `references/` layout. Only `shared/handoff/SKILL.md` carried Claude-only fields (`disable-model-invocation`, `allowed-tools`, `argument-hint`) that had to be stripped out.
+
+By the end of 17 December, the central link scripts, shared skills and Svet's full harness (ten guard hooks, three specialist skills, parallel git worktree orchestration and 204 hook tests) were running under Antigravity. On 18 December, this site moved over, and an eighth small local project joined `LLM_Skills` directly as an Antigravity plugin. The other five repositories stay on the legacy fallback in `link.sh` until I next open them.
+
+## Three traps that actually bit
+
+### 1. Hidden Claude auto-memory held load-bearing rules
+
+I thought all my project rules were in git. Claude Code quietly saves its own notes behind the scenes under `~/.claude/projects/*/memory/`, and auditing that folder proved me wrong.
+
+Across the machine, **109 auto-memory notes** had piled up outside every repository:
+
+<BarChart
+  title="Claude auto-memory notes outside git (17 December 2026)"
+  sub="Topic markdown files under ~/.claude/projects/*/memory/, excluding MEMORY.md indexes. Total: 109 notes."
+  note="Twelve MEMORY.md index files sat beside these notes: the eight projects plus four smaller workspace folders."
+  series={[{ name: 'memory notes' }]}
+  rows={[
+    { label: 'Svet (voxel engine)', values: [36] },
+    { label: 'Ritmolux (music visualizer)', values: [21] },
+    { label: 'd2-recon (Diablo II RE)', values: [15] },
+    { label: 'This site', values: [15] },
+    { label: 'market-analyzer (trading app)', values: [10] },
+    { label: 'Three private projects', values: [8] },
+    { label: 'OS setup & misc', values: [4] },
+  ]}
+  table={false}
+/>
+
+Roughly a quarter of those files were stale session checkpoints or old Claude-quota notes that could be deleted immediately. Another third had already graduated into skills or hooks.
+
+The remaining slice was the real problem: rules I depended on that existed **nowhere else**. A reference file in my blog skill pointed at a privacy and reputation rule that lived only inside Claude's memory folder. Machine-level issues — the 3.30 GHz CPU cap, an SSD TRIM bug paired with Linux's `kyber` I/O scheduler ignoring `ionice` priority, and a Node 26 Electron postinstall failure — sat inside single-project Claude memories instead of being shared across projects.
+
+Hidden per-path memory fragments silently across git worktrees and disappears the day you switch tools. During the migration I distilled the surviving rules for the migrated projects into versioned `rules/AGENTS.md` files and a shared `knowledge/this-machine.md` note backed by a small pointer skill. Now every project and worktree reads the same facts from git.
+
+### 2. Symlinks hit Antigravity's workspace boundary
+
+Under Claude Code, `link.sh` dropped symlinks into each repo pointing at `~/Work/LLM_Skills/`. That already had quirks: an edit tool occasionally replaced a file symlink with a regular file, and file-globbing skipped symlinked skill directories. Worse, this site keeps public rules in a tracked root `AGENTS.md`, while private workflow rules stay out of the public history, so symlinking a private `AGENTS.md` at the root would collide with it.
+
+Antigravity's native plugin layout (`plugin.json`, `rules/AGENTS.md`, `hooks.json`, `hooks/`, `skills/`) solves that collision cleanly. My first attempt pointed `.agents/plugins.json` at `~/Work/LLM_Skills/projects` and symlinked `shared/*` into `~/.gemini/config/skills/`.
+
+The first live Antigravity session in Svet loaded **0 project skills, 0 project rules and 0 hooks**, and refused to read any shared skill. Two strict security boundaries caused it:
+
+1. Antigravity rejects any workspace `plugins.json` path that points outside the workspace root.
+2. `read_file` resolves symlinks and blocks targets outside the workspace and `~/.gemini/`.
+
+The fix was switching `link.sh` and `link-shared.sh` from symlinks to **synced real directories**. Both scripts copy the plugin or shared skill into the git-ignored target folder and drop a `.llm-skills-source` marker so `--check` can detect drift with `diff -rq` and refuse to overwrite unmanaged directories.
+
+<Mermaid
+  code={`
+flowchart TB
+  subgraph before["Before: Claude Code"]
+    L1["LLM_Skills/projects/"] -->|symlinks| C1[".claude/ + CLAUDE.md"]
+    M1["~/.claude/.../memory/<br/>(109 hidden notes)"] -.->|implicit load| C1
+  end
+  subgraph after["Now: Antigravity"]
+    L2["LLM_Skills/projects/<br/>(plugin + rules/AGENTS.md)"] -->|link.sh sync| A1[".agents/plugins/"]
+    S2["LLM_Skills/shared/ + knowledge/"] -->|link-shared.sh sync| A2["~/.gemini/config/skills/"]
+  end
+  C1 ~~~ L2
+`}
+/>
+
+There is one trade-off: after editing a rule or hook in `LLM_Skills`, I have to re-run `link.sh` for active checkouts and worktrees (and wire every new git worktree before starting an agent in it, because plugin discovery stops at a worktree's `.git` boundary).
+
+### 3. Hooks fail open on schema mismatch — and `"mini"` is inside `"gemini"`
+
+All ten of Svet's safety hooks (blocking `git add -A`, history rewrites, agent attribution trailers, builds without CPU/memory limits, and silent fallbacks to smaller models) were plain Node scripts, so their logic transferred straight over. Their I/O contract did not.
+
+Claude Code `PreToolUse` hooks read `tool_input.command` on `Bash` and return a nested `hookSpecificOutput` object. Antigravity `PreToolUse` hooks read `toolCall.args.CommandLine` on `run_command`, and Antigravity validates stdout against a strict JSON schema. If a hook accidentally returns Claude's JSON shape, parsing fails and Antigravity **silently fails open**, letting the blocked command run. Adding a small shared `hook-io.js` helper and asserting exact top-level JSON keys in `hooks.test.mjs` closed that hole.
+
+Antigravity also runs each hook from its plugin directory (removing the need for project-dir env-var plumbing) and passes the active model name directly in the hook input. That let `block-downgraded-model.js` shrink from 138 lines of transcript tail-parsing to 81.
+
+That rewrite produced the funniest bug of the migration. On the first test run, the new model guard blocked the flagship Gemini models (`gemini-4-neon` and `gemini-4-carbon`) on every turn: my deny list included `"mini"`, and naive `.includes("mini")` matched `ge`**`mini`**. Switching to non-alphanumeric word boundaries fixed it, and both flagship and small model names now sit in the test suite.
+
+### One runtime difference to plan around
+
+Unlike Claude Code's persistent Bash session, Antigravity starts a fresh shell on every `run_command` call (no persistent `cd` or env vars) and runs inside a terminal sandbox by default. Any subagent working inside a git worktree has to prefix commands with `cd <worktree> && ...` or `git -C <worktree>`. On the other hand, Antigravity's subagent messaging wakes the parent automatically when a subagent or background command finishes, which let me remove manual polling loops from Svet's orchestration.
+
+## Where this leaves things
+
+Switching after half a year on Claude Code did not break my workflow because the plans, ADRs, skills and hooks never belonged to Claude. The only pieces that hurt were the ones I had accidentally left outside git — hidden auto-memory — and the contract assumptions baked into symlinks and hook JSON.
+
+The other five repositories in `LLM_Skills` will move over as I open them. What I still do not know is how Antigravity holds up over a full month of heavy Svet work, or where its own quota limits sit once I push parallel worktrees hard. For now, the main projects are running faster and quieter, and my laptop is finally boosting past 3.30 GHz again.
