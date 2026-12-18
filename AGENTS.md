@@ -12,7 +12,7 @@ Key documentation:
 
 - **`docs/architecture/`** - Architecture Decision Records
 - **`docs/architecture/architecture.md`** - Current architecture reference
-- **`.claude/skills/`** - Specialized agent skills (linked in from the private LLM_Skills repo, not tracked here)
+- **`.agents/plugins/igorkonovalov.github.io/skills/`** - Specialized agent skills (synced in from the private LLM_Skills repo, not tracked here)
 
 Review existing architecture decisions and feature specs before making significant changes.
 
@@ -20,8 +20,8 @@ Review existing architecture decisions and feature specs before making significa
 
 ## Specialized Agent Skills
 
-Skills in `.claude/skills/` provide domain-specific guidance. They are not tracked in this
-repository: they live in the private LLM_Skills repo and are linked in locally.
+Skills in `.agents/plugins/igorkonovalov.github.io/skills/` provide domain-specific guidance. They are not tracked in this
+repository: they live in the private LLM_Skills repo and are synced in locally.
 
 | Skill              | Purpose                                                 |
 | ------------------ | ------------------------------------------------------- |
@@ -82,7 +82,7 @@ Explain what changed and why.
 
 ### CSS / Styling
 
-- Use CSS custom properties from the design system (`.claude/skills/designer/references/design-system.md`)
+- Use CSS custom properties from the design system (`.agents/plugins/igorkonovalov.github.io/skills/designer/references/design-system.md`)
 - Mobile-first media queries
 - No magic numbers; use spacing/sizing tokens
 - Breakpoints: 640px, 768px, 1024px, 1280px
@@ -117,8 +117,8 @@ tags: [javascript, generative-art]
 
 Optional: `draft`, `demo` (related demo slug), `image` (featured image)
 
-A post Claude drafts from research goes through the **write → critique → questions → fix** loop
-(`.claude/skills/blog-writer/references/review-loop.md`): the point in one sentence first,
+A post an agent drafts from research goes through the **write → critique → questions → fix** loop
+(`.agents/plugins/igorkonovalov.github.io/skills/blog-writer/references/review-loop.md`): the point in one sentence first,
 parallel EN/RU critics plus a cold reader with no context, then
 questions to the author for anything only the author knows, then fixes to both versions.
 

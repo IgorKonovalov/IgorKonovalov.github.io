@@ -51,7 +51,7 @@ docs/
 ## AI Agent Skills
 
 This project uses specialized AI agent skills. They live in a private harness repository
-and are linked into `.claude/skills/` on the author's machine, so they are not part of this repo:
+and are synced into `.agents/plugins/` on the author's machine, so they are not part of this repo:
 
 | Skill              | Purpose                              |
 | ------------------ | ------------------------------------ |
