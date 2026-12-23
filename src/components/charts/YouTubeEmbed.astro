@@ -1,0 +1,174 @@
+---
+// Privacy-friendly click-to-play YouTube embed in the same chrome as Clip
+// and Screenshots. Zero YouTube requests or cookies until the reader clicks
+// play; displays a local WebP poster with a play button until then.
+import '../../styles/viz.css';
+
+interface Props {
+  title: string;
+  sub?: string;
+  note?: string;
+  /** YouTube video ID (e.g. "gITTquEtyJQ"). */
+  videoId: string;
+  /** Local WebP thumbnail shown before the reader clicks play. */
+  poster: string;
+  /** Alt text for the thumbnail image. */
+  alt: string;
+  /** Short duration badge (e.g. "4:59"). */
+  duration?: string;
+  wide?: boolean;
+  lang?: 'en' | 'ru';
+}
+
+const {
+  title,
+  sub,
+  note,
+  videoId,
+  poster,
+  alt,
+  duration,
+  wide = false,
+  lang = 'en',
+} = Astro.props;
+
+const playLabel =
+  lang === 'ru'
+    ? `Воспроизвести видео на YouTube: ${title}`
+    : `Play YouTube video: ${title}`;
+const watchText =
+  lang === 'ru' ? 'Открыть на YouTube' : 'Watch directly on YouTube';
+const watchUrl = `https://www.youtube.com/watch?v=${videoId}`;
+const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`;
+---
+
+<figure class:list={['viz', 'yt-embed', { 'viz-wide': wide }]}>
+  <p class="viz-title">{title}</p>
+  {sub && <p class="viz-sub">{sub}</p>}
+  <div class="yt-frame" data-yt-frame data-embed={embedUrl} data-title={title}>
+    <img
+      src={poster}
+      alt={alt}
+      width="1280"
+      height="720"
+      loading="lazy"
+      decoding="async"
+    />
+    <button type="button" class="yt-play" data-yt-play aria-label={playLabel}>
+      <svg viewBox="0 0 68 48" aria-hidden="true">
+        <path
+          class="yt-bg"
+          d="M66.52 7.74c-.78-2.93-2.49-5.41-5.42-6.19C55.79.13 34 0 34 0S12.21.13 6.9 1.55c-2.93.78-4.63 3.26-5.42 6.19C.06 13.05 0 24 0 24s.06 10.95 1.48 16.26c.78 2.93 2.49 5.41 5.42 6.19C12.21 47.87 34 48 34 48s21.79-.13 27.1-1.55c2.93-.78 4.64-3.26 5.42-6.19C67.94 34.95 68 24 68 24s-.06-10.95-1.48-16.26z"
+        ></path>
+        <path class="yt-tri" d="M45 24 27 14v20"></path>
+      </svg>
+    </button>
+    {duration && <span class="yt-duration">{duration}</span>}
+  </div>
+  <p class="viz-note">
+    {note && <>{note} </>}
+    <a href={watchUrl} target="_blank" rel="noopener noreferrer">{watchText}</a
+    >.
+  </p>
+</figure>
+
+<script>
+  for (const frame of document.querySelectorAll<HTMLElement>(
+    '[data-yt-frame]',
+  )) {
+    const btn = frame.querySelector<HTMLButtonElement>('[data-yt-play]');
+    const src = frame.dataset.embed;
+    const label = frame.dataset.title ?? 'YouTube video';
+    if (!btn || !src) continue;
+
+    btn.addEventListener('click', () => {
+      const iframe = document.createElement('iframe');
+      iframe.src = src;
+      iframe.title = label;
+      iframe.allow =
+        'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+      iframe.allowFullscreen = true;
+      iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.replaceChildren(iframe);
+    });
+  }
+</script>
+
+<style>
+  .yt-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: #000;
+  }
+
+  .yt-frame img,
+  .yt-frame :global(iframe) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+  }
+
+  .yt-play {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    background: rgb(0 0 0 / 0.18);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+
+  .yt-play:hover,
+  .yt-play:focus-visible {
+    background: rgb(0 0 0 / 0.34);
+    outline: none;
+  }
+
+  .yt-play:focus-visible svg {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-sm);
+  }
+
+  .yt-play svg {
+    width: 4.25rem;
+    height: 3rem;
+  }
+
+  .yt-bg {
+    fill: rgb(20 20 20 / 0.85);
+    transition: fill 0.15s ease;
+  }
+
+  .yt-play:hover .yt-bg,
+  .yt-play:focus-visible .yt-bg {
+    fill: #e62117;
+  }
+
+  .yt-tri {
+    fill: #fff;
+  }
+
+  .yt-duration {
+    position: absolute;
+    right: var(--space-2);
+    bottom: var(--space-2);
+    padding: 0.15rem 0.45rem;
+    border-radius: var(--radius-sm);
+    background: rgb(0 0 0 / 0.78);
+    color: #fff;
+    font-size: var(--text-xs);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+</style>

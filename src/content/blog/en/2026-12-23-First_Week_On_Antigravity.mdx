@@ -1,0 +1,226 @@
+---
+title: 'First week on Antigravity'
+date: 2026-12-23
+tags: ['agent-harness', 'voxel-engine', 'agents']
+description: 'One week after leaving Claude Code for Google Antigravity: the real numbers on turnaround and doc bloat, Svet jumping from v0.97 to v0.100 with water, physics and a night sky, what else moved across my repos, and why I stay sceptical of vendor lock-in.'
+image: '/images/og/first-week-on-antigravity.jpg'
+---
+
+import BarChart from '../../../components/charts/BarChart.astro';
+import Clip from '../../../components/charts/Clip.astro';
+import Screenshots from '../../../components/charts/Screenshots.astro';
+import YouTubeEmbed from '../../../components/charts/YouTubeEmbed.astro';
+import {
+  DOC_SIZE_ROWS_EN,
+  GPU_FRAME_ROWS_EN,
+  SOAK_ROWS_EN,
+} from '../../../data/antigravityWeek';
+
+<picture>
+  <source
+    srcset="/images/agent-harness/first-week-on-antigravity.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/first-week-on-antigravity.jpg"
+    alt="Editorial isometric illustration: the modular tray of markdown folders and skill cartridges sits humming inside the blue hovering dock beside a slim notebook, feeding a floating voxel diorama of layered red canyon cliffs, a translucent turquoise lake, voxel pines, a stained-glass cathedral, and a starry night sky, while a faint dashed arc points toward an empty blueprint dock waiting in reserve."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
+
+After my [post on moving from Claude Code to Antigravity](/projects/2026/12/18/moving_from_claude_to_antigravity/), readers asked the same three questions: is it actually faster, by how much, and how does it feel to use day to day?
+
+After a full week (17 to 23 December), the short version is simple. I am on Antigravity's Max tier, and my quota burns at roughly the same pace per hour at the keyboard as it did on Claude. There is no unlimited bucket here — what changed is how much actually gets finished inside those hours. Old bugs that had been sitting around finally got fixed instead of papered over, the documentation stopped bloating, and the agent mostly does what I ask without going in circles. After the last few weeks on Claude, it is a relief to just build things again.
+
+At the same time, I do not want this post to read like a Google commercial. Week one is easy for any new tool; what matters is how it holds up six months later, after enough people have switched.
+
+## The numbers readers asked for (and what muddies them)
+
+This is not a controlled A/B benchmark on identical prompts — it is one week of real work on the same repositories and git-local harness (the markdown rules, safety hooks, and numbered task plans stored inside each repo), measured the same way as my [4 December post on agent verbosity](/projects/2026/12/04/nobody_reads_79000_words_a_day/).
+
+In [Svet](https://github.com/IgorKonovalov/voxel-engine), my Rust voxel engine, the shift between 17 and 23 December showed up in three clear places:
+
+- **Turnaround cut roughly in half.** Over the week we closed **33 plans** across three minor releases (`v0.98.0`, `v0.99.0`, `v0.100.0`), compared with 25 plans in thirteen days during the previous Claude window (4 to 17 December). For the 26 plans both drafted and closed on Antigravity, median wall-clock time from first draft to merge dropped from **36.2 hours** (plans 0121–0142 on Claude) to **17.2 hours** — about **2.1× faster**.
+- **Doc bloat collapsed.** Even after I added hard length caps on 4 December, Claude's plans and benchmark logs stayed around 7,000 words at the median. On Antigravity, the 26 newly drafted plans were **4× shorter** and their benchmark logs **nearly 6× shorter** (`5.9×` at the median, `8.1×` at the mean). Net documentation growth dropped from **21.0 thousand words per closed plan** to **4.1 thousand** (about 4.9 thousand before a one-time trim of stale backlog notes). Across the week, Svet added **36,098 lines** of production Rust and shader code while net markdown across `docs/` grew by only **3,420 lines**.
+- **Weekly soak tests recovered.** Before the switch, Svet's multi-hour unattended soak suite was failing in double digits and timing out. On 20 December it finished at **171 of 174 passed (98.3%) with zero timeouts**, and two of the three remaining failures were fixed later that same evening.
+
+<BarChart
+  title="Svet documentation size per artifact across three periods"
+  sub="Median whitespace-word count per file in Svet, using the same counting method as the 4 December post."
+  series={[
+    { name: 'Oct 16–Dec 4 (Claude, pre-caps)' },
+    { name: 'Dec 4–17 (Claude, post-caps)' },
+    { name: 'Dec 17–23 (Antigravity, week 1)' },
+  ]}
+  unit=" words"
+  rows={DOC_SIZE_ROWS_EN}
+  note="Antigravity column covers the 26 plans drafted and closed during Dec 17–23 (plus 15 ADRs). Seven earlier Claude-drafted plans also closed during the week at a 2,771-word median."
+/>
+
+<BarChart
+  title="Weekly unattended soak suite"
+  sub="Svet multi-hour headless soak runs on main."
+  series={[{ name: 'passed' }, { name: 'failed' }, { name: 'timed out' }]}
+  stacked
+  rows={SOAK_ROWS_EN}
+  note="Each soak run exercises the engine headless across saved scenes and seeded stress scenarios for several hours."
+/>
+
+That 2× speedup is not all Antigravity's model. Two other things changed during the same week:
+
+1. **The build and test loop got much faster.** Between 17 and 19 December we tightened plan templates and sped up the test suite itself — consolidating 113 small CPU test binaries into 16, bringing the full software-rendered test gate down to **18 minutes 30 seconds**, and cutting single-file incremental checks to under a minute.
+2. **My laptop stopped getting stuck at 3.30 GHz.** Fixing the [`nvidia-powerd` CPU cap](/projects/2026/12/18/moving_from_claude_to_antigravity/) on 17 December immediately sped up every build and benchmark.
+
+Even with those confounders stripped out, the difference in agent behaviour is hard to miss. Tightening rules on 4 December only nudged Claude's median plan down by 18%. Switching to Antigravity cut it by another **75%** while finally closing old architectural bugs that had been stuck for weeks.
+
+## Svet: cut the frame time, then spend the headroom
+
+The clearest proof of the week is on screen. On 23 December I published a five-minute narrated showcase for **Svet `v0.100.0`** — covering optical water, stained-glass sun shafts, deterministic rigid-body physics, bit-identical replays, live `.vox` editing, an in-editor profiler, and spatial headphone audio.
+
+<YouTubeEmbed
+  title="Svet v0.100.0 — 5-minute engine showcase"
+  sub="Ten chapters captured on an RTX 3080 Laptop at 1080p60, with procedural Rust ambient audio."
+  videoId="gITTquEtyJQ"
+  poster="/images/voxel-engine/svet-v100-showcase-thumb.webp"
+  alt="Thumbnail of the Svet v0.100.0 showcase: a voxel canyon lake with layered red and orange rock strata, pine trees along the shore, and turquoise translucent water reflecting the cliffs."
+  duration="4:59"
+  note="Click to load YouTube (zero third-party requests until play). Chapter 09 demonstrates headphone spatial audio occlusion in a cave."
+/>
+
+If you only look at total GPU time for the outdoor scenes from [15 December](/projects/2026/12/15/voxel_engine_svet_sees_a_kilometre/) to 22 December, it looks almost unchanged: around 9 ms on an RTX 3080 Laptop at 1080p before, and 6.4 to 9.7 ms after. That hides a deliberate two-step week.
+
+First (`v0.98.0`, 19 December), I paid down GPU and engine debt. In the 15 December post, two passes ate half of every outdoor frame: the distant terrain pass (`far raster`) pushed every face direction through the vertex stage before throwing back faces away, and the temporal pass recomputed smooth 27-neighbour normals twice per pixel. In two days, drawing only camera-facing directions and switching to indexed quads cut `far raster` by **34% to 62%** on RTX (**49%** on the laptop's AMD integrated GPU). Computing normals lazily, skipping sky pixels early, and reusing voxel lookups cut `temporal` by **62% to 71%** on RTX and **80% to 83%** on AMD integrated graphics.
+
+Before adding a single new visual feature, frame time on the baseline 1080p preset dropped across every scene — native 1080p forest fell by half (**21.79 to 10.35 ms**), and the weak AMD integrated GPU dropped from **74 ms to 37 ms**. In the same cleanup we also retired 37 testbed CLI flags and 11 lighting settings, while an independent deep code audit closed latent defects: five `NaN` producers in the upscaler and manual exposure that could poison frame history, an out-of-bounds panic in the real-time audio callback, and memory-exhaustion bugs in the file and replay decoders.
+
+Once half the frame was free, `v0.99.0` and `v0.100.0` (21–22 December) spent that headroom on the features that had been sitting on the roadmap:
+
+<BarChart
+  title="Svet GPU frame time: v0.97 vs v0.98 vs v0.100"
+  sub="Settled GPU milliseconds at 1920 × 1080 on the baseline preset (RTX 3080 Laptop). Lower is better; 60 fps is 16.67 ms."
+  series={[
+    { name: 'v0.97 (15 Dec)' },
+    { name: 'v0.98 (lossless cuts)' },
+    { name: 'v0.100 (+features)' },
+  ]}
+  unit=" ms"
+  rows={GPU_FRAME_ROWS_EN}
+  note="Most timings ran while background builds were active on the same laptop, so treat them as approximate; quiet re-runs and AMD integrated-GPU timings for water and the night sky are still pending. Volumetric light shafts currently take 1.4–1.9 ms of the ruins-lake frame and are next in line for optimization."
+/>
+
+The biggest visual jump is optical water and canyon flora. The flat opaque blue lake from 15 December now has animated surface waves, light bending through the water, depth-based colour absorption, traced reflections, and flooding when you dig into a shore — all for **0.24 ms** of GPU time. Layered red-and-ochre rock strata plus 27 desert plant types (pinyon pines, twisted junipers, reeds, and scrub) filled out the bare basin.
+
+<Screenshots
+  title="Ruins lake: 15 December vs 22 December"
+  sub="Same voxel canyon basin seven days apart (1600 × 900 renders from the engine)."
+  columns={2}
+  wide
+  images={[
+    {
+      src: '/images/voxel-engine/svet-ruins-lake.webp',
+      alt: 'The ruins canyon basin on 15 December: uniform orange walls, sparse green tufts, and a flat opaque blue polygon lake.',
+      caption: '15 December (v0.97): flat blue basin, bare canyon walls',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-v100-ruins-lake.webp',
+      alt: 'The same ruins canyon basin on 22 December: red and ochre sedimentary rock bands, pinyon pines and junipers on the shore, and translucent turquoise water reflecting the cliffs.',
+      caption: '22 December (v0.100): optical water, canyon strata, and flora',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+Next came unified 3D sun shadows, stained glass, and a real night sky. The old 2D heightmap sun shadow had a stubborn seam: giant tree trunks turned black near the camera while staying lit in the distance, and roofed stained glass could not cast coloured light shafts. Replacing it with one 3D sun walk across all four detail levels fixed the seam and saved **97.8 MiB of VRAM**. Stained glass now throws coloured volumetric shafts across the cathedral floor, and midnight brings **9,096 real catalogued stars**, a procedural Milky Way, and a phased moon reflected in the lake (`+0.13 ms` GPU, `+0.16 MiB` VRAM).
+
+<Screenshots
+  title="Night sky and chromatic stained glass"
+  sub="New renders from Svet v0.100.0 (1600 × 900)."
+  columns={2}
+  wide
+  images={[
+    {
+      src: '/images/voxel-engine/svet-v100-ruins-night.webp',
+      alt: 'The ruins canyon at midnight: silhouette cliffs framing a glowing procedural Milky Way band and pinpoint stars reflected in rippled lake water.',
+      caption:
+        'Midnight canyon lake under 9,096 catalogued stars and the Milky Way',
+      width: 1600,
+      height: 900,
+    },
+    {
+      src: '/images/voxel-engine/svet-v100-castle-portal.webp',
+      alt: 'Inside the voxel cathedral nave at sunset: a coloured stained-glass rose window glowing above the west portal while a warm golden volumetric sun shaft cuts across the patterned floor.',
+      caption:
+        'Sunset volumetric shaft through the west portal below the stained-glass rose',
+      width: 1600,
+      height: 900,
+    },
+  ]}
+/>
+
+On the simulation and tooling side, a new headless crate (`svet-physics`) breaks undercut voxel structures into fixed-point rigid bodies that tumble, collide, and settle identically on replay — **64 colliding bodies take 1.25 ms per tick**. In `svet-audio`, SIMD convolution cut 32-voice headphone spatial audio (HRTF) nearly in half (`0.38 ms` static, `0.63 ms` turning), pulling both under budget. Finally, `svet-editor` gained drag-and-drop `.vox` model import and an in-editor CPU+GPU profiler dock, and **macOS 13+ on Metal** landed with an automated offline shader-portability check.
+
+<Clip
+  title="Water, rigid-body fracture, and night sky in motion"
+  sub="Short muted 30 fps loops trimmed from the v0.100.0 captures."
+  columns={3}
+  wide
+  clips={[
+    {
+      webm: '/videos/voxel-engine/v100-water.webm',
+      mp4: '/videos/voxel-engine/v100-water.mp4',
+      poster: '/images/voxel-engine/v100-water-poster.webp',
+      alt: 'Camera gliding over the sandy canyon shore toward the turquoise translucent lake reflecting red canyon cliffs.',
+      caption: 'Optical water & canyon reflections',
+      width: 960,
+      height: 540,
+    },
+    {
+      webm: '/videos/voxel-engine/v100-physics.webm',
+      mp4: '/videos/voxel-engine/v100-physics.mp4',
+      poster: '/images/voxel-engine/v100-physics-poster.webp',
+      alt: 'Sphere carves undercut a voxel pier until the upper block detaches, tumbles under fixed-point rigid-body physics, and settles against the neighbouring block.',
+      caption: 'Pier undercut & rigid-body fracture',
+      width: 960,
+      height: 540,
+    },
+    {
+      webm: '/videos/voxel-engine/v100-night.webm',
+      mp4: '/videos/voxel-engine/v100-night.mp4',
+      poster: '/images/voxel-engine/v100-night-poster.webp',
+      alt: 'Camera gliding past the voxel crusader fortress at night with warm flickering courtyard braziers under stars and the Milky Way.',
+      caption: 'Crusader fortress under the night sky',
+      width: 960,
+      height: 540,
+    },
+  ]}
+/>
+
+## Beyond code: the showcase and audio pipeline
+
+One unexpected side effect of cleaner sessions was that agent help spilled outside the engine repository itself. Instead of spending a weekend fighting video editors and hunting for royalty-free music, I pointed Antigravity at the showcase build pipeline.
+
+The five-minute video above is assembled by a single reproducible Python and FFmpeg script combining ten 4K/1080p offline camera takes, headless determinism captures, live screen recordings, and ten voiceover tracks. For the soundtrack, the agent wrote three standalone procedural audio synthesizers in plain Rust — the final one (`gen_calm_pad.rs`, 600 lines with zero external crates) generates slow analog pads and sparse felt-piano notes with a dip around speech frequencies so it sits quietly under voiceover.
+
+## What else moved in the same week
+
+Svet took most of my attention, but the same week cleared old milestones across other projects too:
+
+- **`d2-recon` finished its final area (19–20 December).** I moved my [Diablo II 1.14d reverse-engineering project](/projects/2026/10/27/diablo_ii_days_twelve_to_seventeen/) to Antigravity on Saturday and closed the remaining **14 plans** over the weekend, finishing all **60 specifications** (adding the seventh and final area: client rendering, UI, automap, prediction, and audio). Three isolated Antigravity sessions then ran a blind clean-room check — re-simulating game logic from the written specs alone — and matched **488,327 of 488,327 fields** across 77,226 test cases with zero differences.
+- **`market-analyzer` replaced a 200+ MiB alert stack with an 8.8 MiB Rust daemon (21–23 December).** Always-on market alerts used to mean leaving the Python backend and Electron app open (**209 to 750 MiB** of RAM). In two days we moved the repo over and built `ma-alertd`, a standalone Rust daemon under `systemd --user` with a Linux top-bar widget. It matches the Python calculations to within `1e-9` across every alert type while sitting at **8.8 MiB** with the desktop app closed.
+- **Linux workstation fix.** Antigravity also tracked down an RTX 3080 reboot hang that had bitten me three times since October — rapid power-suspend cycles were wedging the GPU firmware — and wrote a tiny zero-idle-CPU background watcher that keeps the GPU awake for five minutes after test runs. Five of my eight repositories are now migrated to Antigravity in `LLM_Skills`.
+
+## Why this is not a Google ad
+
+While I was moving my repositories over, **`#DeClaude`** blew up across developer feeds after Anthropic announced plans to restrict upcoming Claude models from assisting external users with core LLM pretraining research while exempting its own internal teams. Yann LeCun's _"Time to declaude"_ went viral, developers cancelled subscriptions, open-source maintainers started floating "MIT + No Claude" clauses, and migration scripts popped up overnight.
+
+My own exit had started a few days earlier for a plainer reason: quality, bloat, and watching an agent pile patch onto patch. Still, `#DeClaude` is a sharp reminder of the exact trap I do not want to walk back into with Google.
+
+Right now Antigravity works fast, stays concise, and follows instructions. That is also how every big platform behaves during its land-grab phase, when a corporation is trying to pull developers away from a rival. There is zero guarantee Google will not tighten quotas, raise prices, bolt on awkward restrictions, or quietly dial down default reasoning effort once enough people have moved over — the exact way Claude Code degraded over the course of 2026.
+
+That is why the real win this week is that the local harness survived the switch in two days and went straight back to work. My plans, ADRs, hooks, and tests live in git, outside both Anthropic's cloud and Google's. While Antigravity stays this good, I will happily use it. If Google ever nerfs it the way Anthropic did, leaving will take another two days.
