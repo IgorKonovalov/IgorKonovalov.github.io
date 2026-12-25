@@ -8,23 +8,23 @@ image: '/images/og/ritmolux.jpg'
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-The last post here went up on 21 July. [Ritmolux](https://github.com/IgorKonovalov/Ritmolux) was created that same day, and this is what it is now.
+> **Revised on 25 December 2026.**
+
+The previous post on this blog went up on 21 July. I started [Ritmolux](https://github.com/IgorKonovalov/Ritmolux) that same day, and over the past seven weeks it has grown into a real-time music visualizer for Windows and macOS that I now run at live sets.
 
 ![A neon kaleidoscopic mandala: a deep violet eight-lobed core ringed by cyan and magenta petals, with pale swept arcs opening outward into black](/images/Ritmolux/hero.webp)
 
-It is a real-time music visualizer for Windows and macOS. A **shared Rust core** turns a stream of PCM audio samples into GPU-rendered visuals, and two frontends consume that core: a standalone application in pure Rust (`winit` + `wgpu`), fed by OS loopback capture, and a **foobar2000 component** — a thin C++ shim over the core's C ABI, fed by foobar's own `visualisation_stream`. Both ship. The standalone renders live WASAPI loopback on Windows; the component has been attached to every `v*` tag since `v0.70.0`.
+One **shared Rust core** turns a stream of PCM audio samples into GPU-rendered visuals for two shipping frontends. The first is a standalone application in pure Rust (`winit` + `wgpu`), fed by OS loopback capture: WASAPI on Windows and ScreenCaptureKit on macOS. The second is a **foobar2000 component**, a thin C++ DLL shim over the core's C ABI fed directly by foobar's `visualisation_stream`, attached to every `v*` release tag since `v0.70.0`. The project is still pre-1.0, so the preset format and C ABI can move between releases until stability locks in at `1.0.0`.
 
-The project is pre-1.0 and in active development. The preset format and the C ABI may still change between releases; stability begins at 1.0.0.
-
-Two things about that split are worth stating before anything else, because everything downstream follows from them. The first is that the shared piece is genuinely the whole engine — analysis, scene, render, post-processing — and not a utility library with two applications built on top. The second is that the boundary is a **C ABI**, not a Rust crate boundary. A foobar2000 component is a C++ DLL loaded into somebody else's process, so anything the two frontends share had to survive being expressed as thirteen `extern "C"` functions. That constraint is unforgiving, and it is the reason the abstraction held: you cannot accidentally leak a Rust type, a lifetime or an assumption about the caller across a boundary that only speaks C.
+The shared piece is the entire engine: audio analysis, scene evaluation, GPU rendering, and post-processing. Yet the boundary between core and frontend is a **C ABI**, not a Rust crate interface. Because foobar2000 loads components as C++ DLLs into its own process, everything the two frontends share had to fit through thirteen `extern "C"` functions. That constraint kept the architecture clean. You cannot accidentally leak a Rust type, a lifetime, or a hidden assumption about the caller across a boundary that only speaks C.
 
 ## The core does not know where the audio came from
 
-That is the one architectural fact everything else follows from. The core takes interleaved or mono PCM frames and has no opinion about their origin — no WASAPI types, no ScreenCaptureKit types, no foobar types anywhere in `core/`. Loopback capture lives in the standalone binary; foobar hands its own samples to the C ABI. One visual codebase serves both because neither can reach into it.
+`core/` takes interleaved or mono PCM frames and knows nothing about how they were captured. You will not find WASAPI, ScreenCaptureKit, or foobar2000 types anywhere inside it. Loopback capture lives in the standalone binary, while foobar hands its own decoded samples across the C ABI. One visual engine serves both frontends because neither can reach past the PCM seam.
 
-The seam between audio and picture is a **lock-free SPSC ring buffer**. Audio arrives at the device's cadence, frames render at the display's, and neither loop drives the other. The ring is its own crate, `rlx-ring`, split out with zero dependencies for a specific reason: Miri can check it in CI that way.
+That seam is a **lock-free SPSC ring buffer**. Audio arrives on the sound device's clock, frames render on the display's refresh clock, and neither loop drives the other. I split the buffer into its own zero-dependency crate, `rlx-ring`, specifically so Miri can verify its atomic memory ordering on every CI run.
 
-The rule governing the capture side is stated as a prohibition rather than a goal. The audio callback never blocks, allocates, locks, or logs — it hands samples to the ring and returns.
+On the capture side, the contract is written as a strict prohibition: the audio callback never blocks, allocates, locks, or logs. It pushes samples into the ring and returns immediately.
 
 <Mermaid
   code={`
@@ -53,43 +53,35 @@ flowchart TD
 `}
 />
 
-## What happens between a sound and a shape
+## From PCM samples to musical time
 
-Analysis runs on a **hop** — a fixed step through the stream, 512 samples at 48 kHz — rather than once per frame. That detail matters more than it looks: it means what a preset reads does not change with your display's refresh rate, so the same preset behaves the same on a 60 Hz laptop and a 165 Hz monitor.
+Audio analysis advances on a fixed **hop** of 512 samples at 48 kHz, decoupled from the frame rate. What a preset reads never depends on your monitor's refresh rate, so the same preset behaves identically on a 60 Hz laptop panel and a 165 Hz desktop display. Sample rate, channel count, and buffer geometry are validated once where audio enters the engine; downstream stages assume valid input so the hot path never wastes work re-checking invariants.
 
-Sample rate, channel count and buffer size are validated **once**, where audio enters the engine. Everything downstream assumes they are good, on the principle that _a hot path that re-validates is a hot path doing the wrong work_.
+**Two FFT windows run in parallel.** A 2048-sample window feeds every time-sensitive signal: onset, beat, tempo, and the mid and treble bands. An 8192-sample window feeds only the low bands below roughly 246 Hz, where a 23.4 Hz bin from the short window is too wide to separate a kick drum from a bass line. That long window introduces about 85 ms of group delay on the low bands. I accepted that delay as physics instead of trying to compensate it away: the beat-to-reaction path reads the short window exclusively, leaving the headline latency budget untouched.
 
-**Two FFT windows run, not one.** A 2048-sample window feeds everything time-sensitive — onset, beat, tempo, and the mid and treble bands. An 8192-sample window feeds only the bands below about 246 Hz, because a 23.4 Hz bin cannot tell a kick drum from a bass note. The long window costs about 85 ms of group delay on those low bands, which is accepted as physics rather than compensated away; the beat-to-reaction path never touches it, so the latency budget is unaffected.
+### Running-peak ratios keep presets portable
 
-### The levels are ratios, and that is the whole trick
+`bass`, `mid`, `treb`, and `onset` are each divided by **their own slowly decaying running peak**, guarded by a silence floor so an idle room reads zero instead of amplified noise floor.
 
-`bass`, `mid`, `treb` and `onset` are each divided by **their own slowly-decaying running peak**, with a silence floor so a quiet room reads zero rather than amplified noise.
-
-That one decision is what makes presets portable. `bass > 0.5` means _loud for this track_ — on every track, at every gain setting, whether the source is a loudness-war master or a quiet acoustic recording. A threshold written into a preset by one person on one system means the same thing on someone else's.
-
-The cost is deliberate and stated: absolute dynamics are hidden. A quiet passage and a loud one both reach `1.0` against their own peaks. Where a preset genuinely needs the absolute figure, `bass_raw` and its three siblings carry it, un-normalized.
+That normalization makes presets portable across tracks and setups. Writing `bass > 0.5` means _loud for this track_ at every volume setting, whether the input is a brick-walled club master or a quiet acoustic recording. A threshold tuned on my machine means the same thing on yours. The trade-off is deliberate: absolute loudness is hidden because quiet passages and loud drops both climb toward `1.0` against their local history. When a preset needs absolute dynamics, `bass_raw` and its three un-normalized siblings expose the raw energy.
 
 ### Onsets are not beats
 
-Onset detection is **spectral flux** — how much the spectrum _changed_ since the last hop. It spikes on attacks rather than on loudness, so a sustained note does not fire it and a muted hit does.
+Onset detection measures **spectral flux**: how much the spectrum grew since the previous hop. Because it tracks sudden spectral change instead of volume, a sustained synth chord leaves it quiet while a muted percussion hit spikes it.
 
-A tempo tracker turns those onsets into a BPM estimate and a **beat phase**: zero on each beat, ramping to one before the next. Above that sits a bar clock — which beat of the bar you are on, how far through, how many bars have passed.
+Above the onset detector sits a tempo tracker that estimates BPM and drives a **beat phase** ramping from `0` to `1` on every beat, paired with a bar clock tracking beat index and bar progress. Separating onsets from beats is load-bearing. Depending on the track, the onset detector fires **1.2 to 2.3 times per beat**. That is why the beat tracker acts as a phase-locked ratchet instead of a raw peak counter. A preset wired directly to onsets looks tight on a four-on-the-floor house kick and falls apart the moment syncopation enters.
 
-The distinction is load-bearing and easy to get wrong. The onset detector fires between **1.2 and 2.3 times per beat** depending on material. That is why the beat counter is a ratchet rather than a meter, and why bar phase exists as its own thing. A preset that treats onsets as beats will look correct on a four-on-the-floor kick and fall apart on anything with syncopation.
+### One shared composite chain
 
-### Every scene rides the same chain
-
-A preset names one rendering system, and that system draws the frame — but never straight to the screen. Every scene rides a shared composite chain:
+Every preset selects one rendering system to draw the scene, and every scene passes through the same post-processing pipeline before hitting the window:
 
 **background → scene → trails → kaleidoscope → transition → ink → present**
 
-A background pre-pass; the scene; feedback trails holding a decaying copy of previous frames; a screen-space kaleidoscope fold; a two-input dissolve that crossfades the outgoing preset into the incoming one; and a terminal ink tone-remap.
+After a background pre-pass and the scene pass, feedback trails blend a decaying copy of previous frames, a screen-space kaleidoscope folds symmetry, a two-input dissolve crossfades outgoing and incoming presets, and a final ink pass remaps tone and palette. Because this chain sits outside the scenes, any new rendering system gets trails, symmetry, palette lookup, and smooth preset transitions for free. That shared spine is why I could build twelve rendering systems without writing twelve separate visualizers.
 
-The payoff is that a new rendering system inherits all of it for free. Write a scene that draws shapes, and it arrives with trails, kaleidoscope folding, palette handling and preset crossfade already working — which is why twelve systems exist rather than three.
+## Twelve rendering systems driven by TOML
 
-## Twelve systems, and every one of them is text
-
-Everything the app draws comes from a **preset**: a small TOML file naming one built-in rendering system and binding that system's parameters to short expressions over the live audio analysis. No Rust, no shaders, no rebuild.
+Everything Ritmolux draws comes from a **preset**: a short TOML file that picks one built-in rendering system and binds its parameters to expressions over the live audio signals. Authoring requires no Rust, no WGSL shaders, and no recompile.
 
 ![A luminous sea-green rosette of fine particle filaments on black](/images/Ritmolux/attractor.webp)
 
@@ -103,9 +95,9 @@ _`spectrum`_
 
 _`star_pattern`_
 
-Those are three of the twelve. The others are `fragment_field`, `swarm`, `parametric_curve`, `lsystem`, `reaction_diffusion`, `emitter`, `shape_field`, `shape_collage` and `warp_mesh`.
+Those three renders show chaotic trail exposure (`attractor`), direct 64-band log-frequency bars and rings (`spectrum`), and continuous contact-angle Hankin rosettes (`star_pattern`). Nine more systems round out the engine: `fragment_field`, `swarm`, `emitter`, `parametric_curve`, `lsystem`, `reaction_diffusion`, `shape_field`, `shape_collage`, and `warp_mesh`.
 
-A complete, working preset is ten lines:
+A complete working preset fits in ten lines:
 
 ```toml
 system = "parametric_curve"
@@ -121,63 +113,32 @@ brightness = "0.80 + clamp(mid * 0.45, 0, 0.40)"
 hue        = "0.55 + time * 0.02"
 ```
 
-Four things in that file are the whole model.
+`system` selects the renderer and scopes the parameter namespace (`n` configures a `parametric_curve` and means nothing to a `swarm`). Structural tables such as `[curve]` (or `[generator]`, `[particles]`, and `[spectrum]` in other systems) are parsed once at load to pick the underlying figure. Inside `[params]`, values are **expressions evaluated every frame** against ~24 read-only variables: normalized and raw bands, beat gates, beat and bar clocks, tempo, spatial coordinates, and a 64-band spectrum accessor.
 
-`system` picks what gets drawn, and everything else is interpreted against that choice — `n` means something to a `parametric_curve` and nothing at all to a `swarm`. The `[params]` values are **expressions, not numbers**, re-evaluated every frame against the current analysis. `bass`, `mid` and `time` are three entries in a vocabulary that also holds beat, bar, onset, tempo, counters and a 64-band spectrum accessor. And `clamp(x, lo, hi)` is doing the real work: `bass * 0.35` is a _gain_, deciding how much of the music reaches the parameter, while the clamp is a _limit_, deciding how far the parameter is allowed to travel.
+In `clamp(bass * 0.35, 0, 0.30)`, the `0.35` multiplier is the **gain** controlling how strongly the music drives the parameter, while `0.30` is the **ceiling** capping its excursion. Misjudging gain is the fastest way to make a preset look dead. Save an edit to disk and the running window hot-reloads it in roughly 150 ms. Both frontends share a per-user preset folder, and setting `RLX_PRESET_DIR` points the app straight at a working tree during authoring.
 
-Getting the gain wrong is the single most common way a preset ends up looking dead. Edit a line, save, and the running window picks it up in about 150 ms.
+### Four architectural contrasts across the twelve
 
-Some systems also take a **structural table** — `[curve]` above, and `[generator]`, `[particles]`, `[spectrum]` elsewhere — read once at load rather than every frame. Those choose _which figure_; the params then animate it.
+Each system was added only when an idea could not be expressed by the existing ones. Four of them illustrate the architectural span, while the [Preset Guide](https://igorkonovalov.github.io/Ritmolux/guide/preset-guide/) walks through all twelve with visual examples:
 
-Presets are seeded into a per-user directory that the standalone app and the foobar component **share**, so a file edited in either shows up in both.
+- **`fragment_field`** is a pure fullscreen shader: every pixel is evaluated from a domain-warped noise field and mapped through the active palette, with zero geometry or particles. It fills the whole screen effortlessly and takes real discipline to keep sparse.
+- **`swarm`** simulates roughly ten thousand particles on the CPU through a flow field and draws them as instanced additive marks. Their world wraps as a torus, keeping population constant and eliminating respawn hitches at screen edges.
+- **`emitter`** exists for the exact case `swarm`'s fixed-population torus forbids: discrete bursts triggered on a beat. Objects spawn, follow analytic ballistic arcs, age, and retire, making it the only system with a variable population.
+- **`warp_mesh`** draws nothing of its own. It overlays a grid and resamples the **previous** frame with per-vertex zoom, rotation, stretch, and drift, letting one corner spiral while another slides. Turn frame deposit off and the screen fades to black in a second; no single whole-frame transform can express regional feedback motion like it.
 
-### What the twelve actually are
+The remaining systems cover resampled closed-form lines (`parametric_curve`), load-cached turtle grammars (`lsystem`), stateful Gray-Scott ping-pong textures (`reaction_diffusion`), SVG-authorable signed distance contours (`shape_field`), and layered geometric compositions (`shape_collage`). Two details stand out in daily authoring: `attractor` exposes millions of iterated points into a fading trail buffer over several seconds so late captures look richest, while `shape_field` accepts inline SVG `[path]` data pasted out of a design tool and morphs one silhouette into a second contour on the beat.
 
-Naming them is not much use without saying what each is _for_, so briefly.
+### Pure bindings and shared palettes
 
-**`fragment_field`** is a fullscreen shader — every pixel computed from a domain-warped noise field and coloured through the shared palette. No geometry, no particle count; the whole frame is the subject. The cheapest system to make busy and the hardest to make sparse.
+Expressions compile once when a preset loads and cost only a handful of float operations per parameter each frame. I kept the grammar intentionally narrow: arithmetic, math helpers, and `select()` for conditional branches, with no loops and no mutable state. Every parameter value is a pure function of the current frame's analysis. Because presets are declarative bindings instead of scripts, a broken preset fails immediately on load with a clear error instead of misbehaving ten minutes into a set.
 
-**`swarm`** is around ten thousand CPU-simulated particles drifting through a flow field, drawn as instanced additive marks. Their world is a torus, so nothing ever leaves the frame and the field stays populated without respawn hitches.
+Colour lives on a shared surface. A preset can pick a named palette, define custom colour stops, and sweep an A/B palette crossfade through a bound parameter. Because the composite chain handles palette lookup uniformly, presets from completely different rendering systems sit together in one live set without looking stitched together from separate tools.
 
-**`emitter`** is the counterpart: objects that spawn, follow an analytic ballistic path, age and retire. It is the only system whose **population is not fixed**, which is exactly what the swarm's wrap-around torus cannot express — and the reason it exists is that some things should be _triggered by a beat_ rather than modulated by a band.
+## Measured tuning and offline video
 
-**`parametric_curve`** is one continuous line, resampled every frame from a closed-form curve rather than cached, so audio can sweep the _shape itself_ and not merely its colour and scale.
+Tuning a visualizer by eye alone produces presets that shine on one song and stall on the next. In the [tuning walkthrough](https://igorkonovalov.github.io/Ritmolux/guide/tuning-walkthrough/), I take one preset through five iterations alongside `--report` telemetry, which exposes failure modes your eyes miss in single frames — such as a parameter pinned permanently near the bottom of its range. For importing legacy work, a companion `milkconv` tool translates MilkDrop `.milk` files into Ritmolux TOML; it lives outside Cargo's default workspace members so standard release builds never compile or ship it.
 
-**`lsystem`** is a turtle walking a string produced by rewriting an axiom with production rules. The expansion happens once at load — one cached segment buffer per depth — so per frame the scene only picks a visible depth and transforms it.
-
-**`star_pattern`** builds a Hankin star rosette by the contact-angle method: n contact points on a circle, rays leaving at a continuous contact angle, meeting at the petal tips. Because the angle is continuous, the interlacing can open and close.
-
-**`reaction_diffusion`** is a Gray-Scott simulation stepped on a ping-pong texture pair. It is _stateful_ — each frame's field depends on the last — which is what produces the restructuring, growing, organic look that stateless scenes cannot reach.
-
-**`attractor`** iterates a very large number of points through a chaotic map and deposits them into an accumulating trail buffer that fades. The figure is not drawn so much as **exposed**: it builds up over seconds, so it is the family that most rewards a late capture.
-
-**`spectrum`** is a direct readout of the 64-band log-spaced analysis, as bars, a polyline or a radial ring. It is the one system where the audio is literally legible in the picture.
-
-**`shape_field`** draws a silhouette as a fullscreen distance field, which makes the palette coordinate a _distance_ — turn the palette steps up and you get concentric offset contours **of that shape**, not concentric circles. It is also the one system where the figure can be _authored_ rather than selected: a `[path]` table takes inline SVG path data pasted out of a design tool, and a second contour makes the figure able to _become_ another figure on the beat.
-
-**`warp_mesh`** covers the frame with a grid and resamples the **previous** frame through it, giving every vertex its own zoom, rotation, stretch and drift — so the past can spiral in one corner and drift in another. It is the only scene with nothing of its own to draw: turn the deposit off and the frame goes black in about a second.
-
-**`shape_collage`** completes the set.
-
-The list is worth reading as a design record rather than a feature list. `emitter` exists because `swarm` cannot change population. `warp_mesh` exists because no single whole-frame feedback transform can express a different motion per region. Each one was added because a specific thing could not be said with what already existed.
-
-### The vocabulary a preset writes against
-
-About two dozen read-only variables reach the expression layer: the four normalized levels, their un-normalized twins, the beat gate, the beat and bar clocks, the tempo, and a handful that carry _position_ rather than sound. Expressions are compiled once when the preset loads and evaluated once per frame, so a preset costs a few floating-point operations per parameter and not a parse.
-
-The grammar is deliberately small — arithmetic, a set of functions, and `select()` for branching — because it is a binding language rather than a programming one. There are no loops and no state; a parameter's value this frame is a pure function of the analysis this frame. That is what makes a preset a _description_ instead of a program, and it is why a bad preset fails at load with a message rather than misbehaving at frame 4,000.
-
-Colour is its own surface. A preset can name a built-in palette or supply custom stops, and there is an A/B crossfade so a palette can be swept as a bound parameter like anything else. Because the shared chain handles palette lookup, every system gets the same colour vocabulary — which is why presets from different systems can sit in one show without looking like they came from different applications.
-
-## Tuning is measured
-
-The temptation with a visualizer is to tune it by eye, which produces presets that look right on one track and dead on every other. The [tuning walkthrough](https://igorkonovalov.github.io/Ritmolux/guide/tuning-walkthrough/) takes one preset through five steps and shows, at each step, the picture _and_ the `--report` row that changed. The report is what makes the difference legible: it can show that a parameter never left the bottom of its range, which is not visible in the frame.
-
-There is a second way in. `milkconv` converts MilkDrop `.milk` presets into the format above. It is a development tool, and it sits deliberately outside the workspace's default members — a bare `cargo build` never emits it, and nothing that ships depends on it.
-
-## Rendering a track offline
-
-The engine renders a track to a video file without recording the window:
+To export video without screen-recording jitter, the `shot` CLI renders audio files offline:
 
 ```bash
 cargo run -p standalone --example shot -- \
@@ -185,73 +146,53 @@ cargo run -p standalone --example shot -- \
   --ffmpeg ffmpeg --out track.mp4
 ```
 
-Because the render is offline it is decoupled from real time: every frame is drawn at an exact `1/fps` step regardless of how long it took, so the result is deterministic and never drops a frame the way a screen recorder does. It is also the mode where the expensive quality tier is most worth paying for, since there is no 60 Hz deadline for the frame-time governor to miss.
+Offline rendering steps time by exact `1/fps` increments regardless of wall-clock render duration, producing deterministic video with zero dropped frames at maximum quality. Bundling a static `ffmpeg` binary would exceed Ritmolux's entire size budget, so `shot` pipes uncompressed Y4M frames to whatever local `ffmpeg` executable you supply and lets it own the container.
 
-No encoder ships with the project. A static `ffmpeg` is larger than the application's entire size budget, so `shot` streams Y4M frames to whichever `ffmpeg` you point it at and lets it own the container.
+## Driving the club lights directly
 
-## It started running the lights
+Lighting control arrived through a blunt reversal of my own architecture decision.
 
-The most recent direction was not planned, and the record of it is unusually blunt about that.
+In `ADR-0144`, I placed Resolume Arena on a second computer in the middle of the booth setup: Ritmolux would send video over NDI and audio telemetry over OSC, while Arena owned fixture patching, zoning, dimmer curves, and Art-Net output. I explicitly rejected sending Art-Net straight from Ritmolux in one sentence: _"it makes us a lighting console."_
 
-An earlier decision, ADR-0144, put Resolume Arena on a second machine in the middle of the path: Arena would own the fixture patch, the zoning and the dimming, Ritmolux would feed it a picture over NDI and telemetry over OSC, and Arena would emit the Art-Net. That decision considered emitting Art-Net directly from the app and rejected it in one line — _"it makes us a lighting console."_
+On 29 August I played a live club set on the rejected path anyway. I ran Ritmolux with `--osc 127.0.0.1` into a tiny local bridge on the same laptop, pushing Art-Net straight to the room's LED controllers with no Arena, no NDI, and no second machine. It worked cleanly, and it proved why my earlier assumption was wrong. `ADR-0144` assumed every rig needed fixture profiles, channel layouts, and console dimming curves. This club rig had none of them: just two Ethernet-to-SPI controllers listening for Art-Net on UDP 6454 across plain RGB universes `0–23`. They did not want a lighting console; they wanted pixels.
 
-On 29 August a live set ran on the rejected path anyway: `--osc 127.0.0.1` into a small bridge on the same machine, emitting Art-Net straight to the fixtures. No Arena, no NDI, no second machine. It worked, and the reason the original rejection had been wrong turned out to be checkable. It rejected direct output because _"fixture profiles, patching, zoning, dimmer curves, channel layouts and DMX refresh timing are all real work, all already done by Arena"_ — and this rig has none of them. It is two Ethernet-to-SPI controllers speaking Art-Net on UDP 6454, plain RGB, universes 0–23 patched. There is no console to inherit work from and no profile to respect. What the controllers want is pixels.
-
-[ADR-0145](https://github.com/IgorKonovalov/Ritmolux/blob/main/docs/adrs/0145-the-engine-drives-the-fixtures-directly-over-art-net.md) superseded ADR-0144 on that evidence, and the engine now drives the fixtures directly.
+[ADR-0145](https://github.com/IgorKonovalov/Ritmolux/blob/main/docs/adrs/0145-the-engine-drives-the-fixtures-directly-over-art-net.md) superseded `ADR-0144` right after that night, and the engine now drives Art-Net fixtures directly.
 
 ![A dark club interior lit in red and magenta: a zig-zag truss of neon tubes spanning the ceiling, paper stars on a brick wall, people on the floor, and a projection screen behind the DJ booth showing concentric mint and pink rings around an eight-pointed star](/images/Ritmolux/live-set.webp)
 
 _The room. The screen behind the booth is the engine._
 
-That raises a second problem. Authoring presets live while the music plays, gathering presets into a project for one show, rendering clips from a track — every one of those is a screen with sliders, a code editor, a file list or a progress bar, and the player executable is already at 10,277,888 bytes against a 10,000,000-byte soft cap. So the studio is a **separate application that never draws a frame**, and the player stays the only renderer: one small executable that opens, captures and draws, with nothing installed beside it.
+Live shows immediately exposed a second tension. Editing presets while music plays, organizing show projects, and queuing offline renders all demand sliders, text editors, file trees, and progress bars. Meanwhile, the standalone player executable already weighed `10,277,888` bytes against a `10,000,000`-byte soft cap. Bloating the live player with authoring UI was out of the question, so I split the **Studio into a separate Electron application that never draws a frame**. The player remains the sole renderer: one compact binary that opens, captures audio, and draws, with nothing installed beside it.
 
-## The documentation lives at igorkonovalov.github.io/Ritmolux
+## Generated docs and headless renders
 
-**[igorkonovalov.github.io/Ritmolux](https://igorkonovalov.github.io/Ritmolux/)**
+The reference manual lives at **[igorkonovalov.github.io/Ritmolux](https://igorkonovalov.github.io/Ritmolux/)**, built straight from the repository's `docs/` tree without copying files. Four sections anchor it:
 
-The site publishes the same documents the repository holds — read in place, never copied — with search over them. It is the reference, not a summary of one. Four things on it are worth naming:
+- **[The gallery](https://igorkonovalov.github.io/Ritmolux/gallery/)** — 82 preset cards rendered at the exact same timestamp of the same stimulus clip for side-by-side comparison.
+- **[The preset guide](https://igorkonovalov.github.io/Ritmolux/guide/preset-guide/)** — visual tour of all twelve systems and the live authoring loop.
+- **[How it works](https://igorkonovalov.github.io/Ritmolux/engine/how-it-works/)** — signal flow from raw PCM samples to composited pixels.
+- **[Running](https://igorkonovalov.github.io/Ritmolux/use/running/)** and **[Configuration](https://igorkonovalov.github.io/Ritmolux/use/configuration/)** — menus, multi-display setup, CLI flags, environment variables, and `config.toml` precedence.
 
-- **[The gallery](https://igorkonovalov.github.io/Ritmolux/gallery/)** — one frame from every preset that ships, 82 cards, each captured under the same stimulus at the same moment in the clip so they are comparable.
-- **[The preset guide](https://igorkonovalov.github.io/Ritmolux/guide/preset-guide/)** — the illustrated entrance: what each system looks like, when to reach for it, and the loop you work in.
-- **[How it works](https://igorkonovalov.github.io/Ritmolux/engine/how-it-works/)** — the diagram, and what happens to a sample on its way to a shape on the screen.
-- **[Running](https://igorkonovalov.github.io/Ritmolux/use/running/)** and **[Configuration](https://igorkonovalov.github.io/Ritmolux/use/configuration/)** — the two menus, the operator console, quality tiers and displays; then every flag, environment variable and `config.toml` key, with its default and the precedence between them.
+Every visual in this post except the club photo above — and every image across the entire repository — is a **headless engine render** generated by `shot` from a declarative manifest recording the preset, audio stimulus, hop, resolution, and quality tier. The one photograph here shows a room, not software. There are zero window screenshots of the preset browser, settings menu, or diagnostics overlay anywhere in the docs. That choice carries a real cost — the documentation never shows you the UI chrome — in exchange for a guarantee that no picture can ever drift behind what the engine actually draws.
 
-The `README` keeps exactly one operator fact, the hotkey table, because a stranger should learn `Space` without leaving the page. Everything else it used to carry is on the site now.
+Parameter documentation obeys the same anti-drift rule. Each system's parameter table (name, default, effective range, and one-line description) is **generated directly from the engine's runtime `ParamSpec` declarations** into marker-bounded blocks inside the prose guides. Hand-written essays surround the markers, while a CI test fails if anyone hand-edits the generated block or changes a parameter in Rust without regenerating the table.
 
-One detail about the pictures. Every image in this post except the photograph above, and **every image in that repository without exception, is a headless render of the engine** — captured by the `shot` CLI under a synthesized audio clip, not a screenshot of the application window. They are regenerated by a script whose manifest records the preset, stimulus, hop, size and tier behind each one. There is no picture anywhere of the preset browser, the settings menu or the diagnostics overlay. The one photograph here is of a room, not of software.
+## Live operation, quality tiers, and releases
 
-There is one more thing the site does that I have not seen elsewhere, and it comes out of the same instinct. The per-system parameter reference — every parameter, its default, the range that reads, and a one-line meaning — is **generated from the declarations the engine itself uses**, into a block between markers that a hand edit will fail a test over. The essays around the generated block stay hand-written and are where depth lives, but the table of facts cannot be wrong, because it is derived from the code that reads those parameters at runtime.
+During a show you cannot cover a club projector with settings dialogs, so live operation runs entirely off single keys: `Space` crossfades to the next preset, `C` opens a dedicated **operator console on a secondary display**, and `[` / `]` step quality tiers manually. The full hotkey table sits in the repository `README` and the [Running guide](https://igorkonovalov.github.io/Ritmolux/use/running/).
 
-That was a deliberate choice and it has a cost: the documentation cannot show you the interface. What it buys is that no picture in it can drift from what the engine actually does, because every one is regenerated from the engine.
-
-## Running it
-
-The application is meant to be operated during a show, not configured before one, so the whole surface is keys.
-
-`Space` moves to the next preset, dissolving rather than cutting, and restarts the auto-rotate timer. `A` toggles auto-rotate, which is off by default. `Tab` opens the preset browser, `S` the settings menu, `F` fullscreen, `D` cycles to the next display, and `F3` toggles a diagnostics overlay.
-
-Two keys are less obvious and more useful. `C` opens an **operator console on a second display** — the thing you actually want when the primary output is a projector you cannot cover with menus. And `[` and `]` drop and raise the quality tier live.
-
-That tier system is worth a paragraph, because its constraint is unusual. The engine ships two named tiers carried as capacity values — particle counts, a segment budget, internal grid caps. A frame-time governor demotes from the expensive tier to the cheap one on a sustained miss of the display's refresh budget, **once per session, one way**, reported on screen and on stderr and never silently. There is no automatic promotion back, deliberately: a single announced demotion is predictable and testable, where a system continuously renegotiating its own quality is neither, and you cannot debug a bug report about a machine that was quietly changing its mind.
-
-The governing rule is the one that makes any of this safe:
+To handle unfamiliar GPUs safely, Ritmolux ships two capacity tiers controlling particle counts, segment budgets, and internal grid resolutions. If a machine persistently misses the display's refresh deadline, a frame-time governor demotes from the high tier to the low tier **once per session, one way**, announcing the drop on screen and on `stderr`. It never auto-promotes back up. Oscillating quality is impossible to reproduce in a bug report, whereas a single announced demotion is deterministic and testable. One rule makes that adaptation safe:
 
 > A tier changes _how much_ the engine draws, never _what_.
 
-The same preset reads the same on both, at different budgets. If a tier could change _what_ is drawn, a preset authored on one machine would be a different preset on another, and "it looks wrong on my laptop" would be unanswerable. A pin — by flag, environment variable or config key, in that precedence — is honoured in both directions and the governor never touches it, which covers the capable machine that one transient stall unfairly demoted.
+Both tiers render the exact same visual composition at different densities, so a preset never changes character across machines. Explicit pins via CLI flag, environment variable, or `config.toml` lock either tier and disable the governor when a capable machine suffers a one-off OS stall.
 
-For authoring, pointing `RLX_PRESET_DIR` at a folder runs the app against it instead of the per-user one, which is how you work on the repository's own presets without copying anything. Edits hot-reload in about 150 ms, so the loop is: keep the window open on a second monitor, edit the file, save, look.
+Prebuilt archives attach to every tag on the [releases page](https://github.com/IgorKonovalov/Ritmolux/releases):
 
-## Getting it
-
-Prebuilt binaries are attached to each tag on the [releases page](https://github.com/IgorKonovalov/Ritmolux/releases) — three zips, each carrying a `READ-ME-FIRST.txt`:
-
-| Zip                          | What's in it                                                  |
+| Zip                          | Contents                                                      |
 | ---------------------------- | ------------------------------------------------------------- |
 | `…-windows-x64.zip`          | `ritmolux.exe` — Windows x64                                  |
 | `…-macos-universal.zip`      | `Ritmolux.app` — universal (Apple Silicon + Intel), macOS 13+ |
-| `…-foobar2000-component.zip` | `foo_ritmolux.fb2k-component` — foobar2000 v2, x64 only       |
+| `…-foobar2000-component.zip` | `foo_ritmolux.fb2k-component` — foobar2000 v2, x64            |
 
-All three are unsigned, so each host objects once. On Windows, SmartScreen says "Windows protected your PC" → More info → Run anyway. On macOS the app is ad-hoc signed only: right-click and choose **Open**, or run `xattr -dr com.apple.quarantine Ritmolux.app`. The macOS build then asks for the Screen Recording permission — that is the only first-party way to tap system audio — and needs a relaunch after you grant it.
-
-The foobar2000 path is the one with the fewest ways to go wrong. It reads what foobar is already decoding, so there is no audio capture to permit and no output device to route.
+Because the standalone binaries are unsigned and macOS loopback capture requires Screen Recording permission, the first launch prompts once on each OS; step-by-step first-run instructions live in the [installation docs](https://igorkonovalov.github.io/Ritmolux/use/running/). If you already use foobar2000 on Windows, the component is the simplest path of all: it reads foobar's decoded stream directly, with no OS audio permissions or virtual routing required.

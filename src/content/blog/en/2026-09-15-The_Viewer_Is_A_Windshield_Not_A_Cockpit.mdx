@@ -2,56 +2,52 @@
 title: 'The viewer is a windshield, not a cockpit'
 date: 2026-09-15
 tags: ['agents', 'architecture']
-description: 'A desktop market-analysis workbench with no buttons worth pressing: one local sidecar exposing one capability set twice, an agent as the control surface, a window that only draws, and a reversal taken one day after the decision it reversed.'
+description: 'A desktop market-analysis workbench with no forms to fill in: one local Python sidecar serving both an MCP agent and an Electron viewer, and a one-day reversal that put the agent in charge.'
 image: '/images/og/market-analyzer.jpg'
 ---
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-Two of the posts here have used [market-analyzer](https://github.com/IgorKonovalov/market-analyzer) as a vehicle and said, each time, that the application itself was not the point. This one is about the application.
+> **Revised on 25 December 2026.**
+
+Two earlier posts used [market-analyzer](https://github.com/IgorKonovalov/market-analyzer) to explain documentation gates and verification budgets while setting the application itself aside. This post is about the application.
 
 ![A desktop viewer showing MSFT daily candlesticks with an agent-drawn 20-period EMA, a labelled R1 resistance level, and highlighted hammer, engulfing and star candlestick patterns](/images/market-analyzer/hero.webp)
 
-It is a market-analysis workbench you drive by talking to an agent. A local **Python sidecar** turns market data into indicators, patterns, backtests, forecasts and on-chain reads, and exposes that one capability set **twice on a single loopback port**: as 59 MCP tools at `/mcp` for an agent, and as 29 HTTP routes plus an event stream for a window. Claude Code is the control surface. The Electron viewer draws what the agent asked for and does nothing else.
+It is a local market-analysis workbench that I drive by talking to an agent. A **Python sidecar** turns market data into indicators, chart patterns, backtests, forecasts, and on-chain reads, exposing that single engine **twice on one loopback port**: as 59 MCP tools at `/mcp` for Claude Code, and as 29 HTTP routes plus an event stream for an Electron window. Claude Code is the control surface. The Electron viewer draws what the agent asked for and does nothing else.
 
-Everything computes on your machine. Nothing in it places an order.
+Everything computes on my machine, and nothing in the repository can place an order.
 
-## The inversion
+## The one-day inversion
 
-The design that makes it interesting was a reversal, and a fast one.
+The design that shaped the whole project came from a reversal taken twenty-four hours after the decision it overturned.
 
-An earlier decision framed MCP as _"a second sidecar protocol alongside renderer HTTP"_. The renderer was the primary client; the agent was an additive surface that could query data and write annotations onto a chart the user was driving. The interaction model was the conventional one — the one nearly every AI feature shipped in the last two years has: **you click in the app, and the agent helps from the side.**
+Our first architecture note framed MCP as _"a second sidecar protocol alongside renderer HTTP"_. Under that model, the Electron window was the primary client and the agent was an extra helper that could query data or drop annotations onto a chart I was steering by hand. It followed the standard pattern of almost every AI feature shipped over the last two years: **you click around in the GUI, and an assistant helps from a sidebar.**
 
-That decision was one day old when it was refined into its opposite:
+One day later we flipped that relationship into its opposite:
 
 > - The user types prompts to an agent.
 > - The agent drives analysis, backtests, screens, and chart visualisations by calling MCP tools.
 > - The Electron app exists to **show** what the agent renders.
 > - **The user does not type symbols into a form, does not click "run backtest" buttons.** The renderer's "control surface" role shrinks to near-zero; its "viewer" role expands.
 
-The README compresses it: _the agent is the control surface, not a chat box bolted onto a GUI. You steer with natural language; the viewer is a windshield, not a cockpit._
+The README puts it in two sentences: _the agent is the control surface, not a chat box bolted onto a GUI. You steer with natural language; the viewer is a windshield, not a cockpit._
 
-The distinction that phrase draws is worth being precise about, because most "AI-powered" applications sit on the other side of it. A chat box bolted onto a GUI leaves the GUI in charge: the buttons still exist, still work, still define what is possible, and the assistant is a convenience layer that eventually presses them for you. The capability surface is whatever the UI already exposed.
+Most AI-assisted apps stay on the GUI side of that split. When you bolt a chat pane onto a traditional interface, the buttons and forms still define what the product can do, and the assistant is just a convenience layer that presses them for you. Flip the hierarchy, and the tool set _becomes_ the product. What the workbench can do is defined by its MCP tools; the window exists to render dense visual output legibly. There is no backtest form to fill out because there is no form.
 
-Invert it, and the tool surface _becomes_ the product. What the system can do is defined by the tools; the window's job is to render results legibly. There is no form to fill in, because there is no form.
-
-The ADR does not pretend this was free. It names the cost plainly — the reframing _"cuts the perceived value of a non-trivial amount of recently-shipped UI work"_ — and then states what is actually being decided about that work:
+The ADR recording that flip did not pretend it was free. It noted plainly that the reversal _"cuts the perceived value of a non-trivial amount of recently-shipped UI work"_, then drew a clean line around how to treat that code:
 
 > We are deciding to **keep** that work and **change what it does for the user**, not to throw it away.
 
-Which is the right framing, and rarer than it sounds. A form you no longer need and a chart you very much still need shipped in the same week; the inversion kills the first and promotes the second. Writing that down is what stops the decision being remembered later as "we threw away a month of UI" — the version that makes everyone defensive about the _next_ reversal.
+A parameter form we no longer needed and a candlestick renderer we needed even more had landed in the same week. Retiring the first while promoting the second kept the team from remembering the change as "we threw away our UI", which is the memory that makes people resist the _next_ necessary reversal.
 
 ## What the inversion forced
 
-Making the agent primary broke two assumptions immediately, and each broke hard enough to need its own decision record.
+Making the agent primary broke two early assumptions right away, each hard enough to earn its own ADR.
 
-**The agent has to outlive the window.** Under the old framing, MCP availability being tied to the app's lifecycle was a documented, acceptable caveat: the agent was secondary, so its going away with the window was a nuisance. Once the agent is the primary surface, the same caveat is fatal — closing a window you were only using to _look_ at something would end the session you were working in.
+**The sidecar had to outlive the window.** When the agent was secondary, tying MCP availability to the Electron app's lifecycle was an acceptable caveat. Once the agent became my primary workspace, that coupling turned fatal: closing a chart window I only opened to inspect a pattern would kill my active research session. So the Python sidecar became an independent standalone process. Every tool works with the window closed, and the Electron viewer attaches to a running sidecar on demand instead of owning it.
 
-So the sidecar became a standalone process. Every capability is reachable with the window never opened, and the viewer is genuinely optional: it attaches to a running sidecar rather than owning one.
-
-**Polling stopped being enough.** One-hertz polling for annotations is entirely adequate for _"the agent dropped a marker on yesterday's candle."_ It is not adequate for _"render this chart, with these overlays, focused on this date range — now change it, now zoom, now add the 200-day."_ Conversational interaction produces bursts of small corrections, and a second of latency on each one turns a conversation into a wait.
-
-So the viewer subscribes to a server-sent event stream, and the agent's render commands, completed-run notifications and alert fires reach it in something close to real time.
+**One-hertz polling stopped being fast enough.** Polling annotations once a second worked fine for _"the agent marked yesterday's candle."_ It fell apart during conversational steering: _"show NVDA daily with these overlays, zoom to autumn, now switch to weekly and add the 200-day EMA."_ Live dialogue produces bursts of small adjustments, and a one-second lag on every step turns conversation into waiting. Switching the viewer to a server-sent event (`/events`) stream brought render commands, finished backtest alerts, and condition triggers down to near-instant updates.
 
 <Mermaid
   code={`
@@ -80,128 +76,89 @@ logic -. events .-> routes
 `}
 />
 
-The seam that holds it together is that the sidecar is **consumer-agnostic**: it answers a tool call the same way whether an agent or a window asked. That single abstraction is what lets a chat prompt and a chart share one analysis codebase, and it is why the tool surface and the route surface have not drifted into two implementations of the same idea.
+What holds this split together is a **consumer-agnostic** sidecar: the analysis engine executes a call the same way whether `/mcp` or an HTTP route asked for it, keeping the two entry points from drifting into separate implementations.
 
-The separation is enforced rather than encouraged. The agent and the viewer authenticate with **different bearer tokens** and reach **different transports** on the same port — the agent's long-lived, in a file it can be pointed at; the viewer's minted per sidecar launch. And the viewer never reaches the network except to talk to its own sidecar: every external fetch, every RPC call, every rate-limited third-party API lives on the Python side. A renderer process that cannot reach the internet is a renderer process that cannot leak anything to it.
+Security boundaries enforce the split in code. Agent and viewer authenticate with **different bearer tokens** on separate transports of the same port: a long-lived token stored in a local file for the agent, and a per-launch token minted fresh for the viewer. Furthermore, the Electron renderer makes **zero external network requests**. Every market feed, blockchain RPC read, and rate-limited third-party API runs inside Python. A renderer process cut off from the internet cannot leak anything out to it.
 
-## The same shape, twice, in different languages
+## The same shape, twice
 
-If that architecture sounds familiar from [the Ritmolux post](/projects/2026/09/10/ritmolux_one_core_two_frontends/), it should — and the resemblance is not a coincidence to wave at. It is the same decision taken twice.
-
-There, a Rust core takes PCM audio frames and knows nothing about where they came from; a standalone app feeds it from operating-system loopback capture, and a foobar2000 component feeds it from the player's own visualisation stream. Here, a Python sidecar takes tool calls and knows nothing about who made them; an agent calls over MCP, a window calls over HTTP.
-
-The payoff is identical in both, and worth naming explicitly. There is exactly one implementation of the hard part — the DSP and render engine in one case, the analysis and backtest engine in the other. Adding a third consumer requires touching none of it.
-
-And, less obviously: the core cannot acquire a dependency on its caller's peculiarities, because it has two callers with _different_ peculiarities and satisfying both means abstracting over them. One consumer is how a "core" quietly grows UI assumptions — a parameter shaped like a form field, a return value shaped like a table someone was rendering. Two consumers is what prevents it, structurally, without anyone having to police it.
-
-The difference between the two is which side the constraint came from. Ritmolux's split was _forced_: a foobar2000 component is a C++ DLL, so anything shared with the standalone Rust app had to be expressible across a C boundary, and that boundary made the abstraction non-negotiable. market-analyzer's split was _chosen_ — twice, once when MCP was added as a second protocol and again the next day when it became the first.
+This is the exact architecture I used in [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), where one Rust engine takes raw PCM frames without knowing whether a standalone desktop app or a foobar2000 C++ plugin supplied them. Serving two callers with different needs prevents UI assumptions from creeping into the core: you cannot shape an engine function around a form field when both an MCP tool and a chart route depend on it. In Ritmolux a C ABI forced that boundary; in `market-analyzer` I chose it deliberately, and it is why flipping which client was in charge took one day instead of a rewrite.
 
 ## What it does
 
-The surface, grouped by what you would ask for rather than by module.
+Everything ships as 59 MCP tools pinned by an exhaustive registration test. Related reads are grouped behind discriminating arguments so the agent holds roughly sixty clear tools in context instead of two hundred narrow ones.
 
-**Charts.** Candlesticks for one symbol at a time across timeframes from fifteen minutes to monthly, routed per symbol to Yahoo Finance, Binance or Coinbase — exchange pairs to spot venues, equities to Yahoo. The first fetch backfills; everything after serves from a local SQLite cache, with lazy history as you scroll back.
+**Charts and technical condition.** Single-symbol candlesticks from fifteen-minute to monthly bars route equities to Yahoo Finance and spot crypto pairs to Binance or Coinbase, backfilling once into local SQLite with lazy history on scrollback. Condition reads cover strictly trailing (anti-lookahead) indicators, Japanese candlestick patterns, classical chart patterns with a forming-to-confirmed lifecycle, Ichimoku, volume-weighted support and resistance, Fibonacci and pivot levels, momentum divergences, market structure, and a single-call condition snapshot.
 
-**Technical condition.** Trailing indicators — _trailing_ meaning anti-lookahead, a decision at a bar sees only bars up to it — Japanese candlestick patterns, classical chart patterns with a forming-to-confirmed lifecycle, Ichimoku, volume-weighted support and resistance, Fibonacci and pivot levels, momentum divergences, market-structure reads, and a one-shot condition snapshot that gathers the lot.
+![A chart of NVDA daily bars with confirmed classical chart patterns outlined (rising wedge, inverse head and shoulders, double top, symmetrical and ascending triangles), each with its measured-move target](/images/market-analyzer/chart.webp)
 
-![A chart of NVDA daily bars with confirmed classical chart patterns outlined — rising wedge, inverse head and shoulders, double top, symmetrical and ascending triangles — each with its measured-move target](/images/market-analyzer/chart.webp)
-
-**Strategies and backtests.** Nine strategies ship, each a pure `generate_signals(bars, params)` module emitting flat, long or short, with a typed parameter model. The engine produces an equity curve, a trade log, extended metrics — Sharpe, Sortino, Calmar, profit factor and the rest — and rolling walk-forward validation.
+**Strategies, alerts, and screening.** Nine built-in strategies run as pure `generate_signals(bars, params)` modules emitting flat, long, or short with typed parameter schemas. The backtester returns an equity curve, trade log, Sharpe/Sortino/Calmar/profit-factor metrics, and rolling walk-forward validation. Inside the sidecar, persisted watches evaluate on closed bars and fire edge-triggered so sustained conditions do not spam every bar, alongside squeeze/momentum watchlist scans, custom sector rotation, and a forward macro, earnings, and listing calendar.
 
 ![A backtest result: a row of metrics, an equity curve coloured green in profit and red in drawdown, and the trade log beneath it](/images/market-analyzer/backtest.webp)
 
-**Forecasts.** One tool, three kinds, all read-only conditions rather than advice. Volatility predicts realised per-bar magnitude with an uncertainty band, scored by QLIKE against exponentially-weighted and persistence baselines. Regime predicts the next trend-by-volatility state as a distribution, Brier-scored against persistence. Direction survives as the _demoted_ kind: a calibrated up/down/flat probability per horizon, each horizon **independently** gated on beating a walk-forward baseline, shipping `null` with its validation basis when the gate fails.
+**Calibrated forecasts with an honest `null`.** One read-only forecast tool exposes three statistical views. Volatility predicts per-bar magnitude with an uncertainty band, scored by QLIKE against EWMA and persistence baselines. Regime predicts the next trend-by-volatility state distribution, Brier-scored against persistence. Direction returns calibrated up/down/flat probabilities per horizon, where **each horizon must independently beat a walk-forward baseline or return `null` with its validation score attached**.
 
-That last detail is the one I would point at hardest. **An honest "no edge" is a normal answer here, not a bug.** A forecasting surface that always returns a number returns noise on the days it has nothing — and noise formatted as a probability is indistinguishable from signal formatted as a probability. Building the null into the contract, with the evidence for the null attached, is what stops the system being confidently wrong on exactly the days it should have been quiet.
+That contract detail matters more than any individual model. **An honest "no edge" is a normal output here, not an error.** A forecaster forced to print a probability every day prints noise on the days it has no edge, and noise formatted as `0.56` looks identical to signal formatted as `0.56`. Returning `null` with its validation evidence stops the tool from sounding confident on the days it should stay quiet. The **on-chain EVM reader** follows the exact same rule: it decodes positions and liquidity-pool state straight from RPC, reconstructs cost basis by replaying historical transactions at block-time prices, and flags any position with missing history as incomplete **with the specific reason named, never guessed**.
 
-**On-chain reads.** Decoded positions across several EVM chains, enriched with liquidity-pool state read directly from RPC. Cost basis is reconstructed by transaction replay with block-time pricing rather than estimated, and positions the replay cannot fully account for are flagged incomplete **with the reason named, never guessed** — the same instinct as the forecast null, in a different subsystem.
+**Two-way provenance-scoped chart drawing.** This turned out to be my favourite interaction in the whole app. The agent draws trendlines, levels, and pattern overlays onto the chart; I draw on the same canvas by hand. Both live in one annotation layer with **provenance-scoped edit rights**, so each side can adjust or delete what it created without silently overwriting the other's work. Crucially, the agent **reads back what I draw**: trendlines, rays, rectangles, Fibonacci grids, position boxes, range measurements, drag-selected date ranges, and bar clicks. Instead of describing a support slope in prose and hoping the prompt parsed the right swing lows, I sketch the line straight across the candles and ask what the backtest says about touches along it.
 
-**Alerting and screening.** Persisted condition watches run inside the sidecar on closed bars and fire edge-triggered, so a condition that stays true does not re-fire every bar. Watchlist scans rank a supplied list by squeeze, momentum or a composite; sector rotation ranks self-defined sectors by constituent momentum; an event calendar assembles dated forward facts — macro releases, earnings, listings.
+## Anti-lookahead and byte-identical replay
 
-**Two-way drawing.** This is the part I did not expect to like as much as I do. The agent writes trendlines, levels and pattern highlights onto the chart. You draw by hand. Both live in one annotation layer with **provenance-scoped edit rights**, so each side can modify what it created and cannot silently clobber the other's work. And the agent can **read back what you drew**: trendlines, rays, rectangles, fib grids, position boxes, range measures. Drag-selected ranges and bar clicks reach it the same way.
-
-The chart stops being an output device and becomes a shared surface. You can draw a line where you think support is and ask what the backtest says about it — which is a genuinely different interaction from describing the line in words and hoping it was understood.
-
-All of it is reachable as 59 MCP tools, pinned by an exhaustive registration test, with several verbs deliberately consolidated behind a discriminating argument rather than fanned out one tool per read. A tool surface is a namespace an agent has to hold in its head, and sixty well-named tools are more usable than two hundred narrow ones.
-
-## Two constraints the domain hands you
-
-Everything above is shaped by two non-negotiables, and the README explains why in a sentence worth borrowing wholesale:
+As I covered in [A budget with a measurement beside it](/projects/2026/09/14/a_budget_with_a_measurement_beside_it/), `market-analyzer`'s non-functional requirements come from domain hazards instead of frame-time physics. The README states the failure mode in one line:
 
 > a backtest that peeks at the future or drifts between runs is **worse than useless because it looks confident.**
 
-That is a specific and nasty failure mode. Nothing crashes, nothing is slow. You get a number, the number is wrong, and it arrives looking exactly like a right one — same shape of equity curve, same plausible Sharpe ratio. There is no exception to catch and no log line to grep, and the person receiving it is about to act on it.
+Nothing crashes when a backtest leaks future data. It prints a smooth equity curve and a flattering Sharpe ratio, and nobody opens a debugger when a strategy suddenly starts winning. Two `MUST` invariants in the backtest spec lock that door:
 
-So both constraints are written as `MUST` invariants in a spec rather than carried as habits:
-
-**No lookahead.** A decision at bar `i` executes at bar `i + 1`, filling at that bar's open. The engine must not let a signal fill against any price at index `≤ i`, and must drop a signal whose executable bar does not exist. Lookahead is the easiest bug in this domain to introduce and the hardest to notice, because it makes results _better_ — nobody investigates a strategy that suddenly started working.
-
-**Determinism**, and not merely within one process: cross-process and cross-machine byte-identity, so the same inputs on another computer produce the same equity curve. In the financially-meaningful path there is no iterating a set and no reading a clock. Exits are processed before entries when both land on the same bar, via a stable sort, so a deterministic strategy yields a deterministic trade list. Every result carries a hash of the bars it ran on — data identity recorded rather than assumed, so a result and the data behind it cannot drift apart silently.
-
-I wrote about both in [the post on budgets](/projects/2026/09/14/a_budget_with_a_measurement_beside_it/), because they are this project's non-functional requirements — and unlike a frame-time budget, they come from the domain being dangerous rather than from any hardware.
+- **No lookahead.** A signal computed on bar `i` executes at bar `i + 1` and fills at `i + 1`'s open. The engine forbids fills against any price at index `≤ i` and drops signals whose execution bar does not yet exist.
+- **Cross-process, cross-machine byte-identity.** Re-running the same inputs in another process or on another computer produces the exact same equity curve and trade list. The financial path never iterates an unordered set or reads wall-clock time, stably sorts exits ahead of same-bar entries, and stamps every result with a content hash of the input bars so an output can never silently detach from the data behind it.
 
 ## Conditions are facts; decisions are yours
 
-The principle the whole thing was built on is that the analysis surface reports conditions and never recommends. Detect the pattern, classify the regime, run the backtest — and stop. The synthesis is the user's.
+By default, every analysis module reports market conditions and stops short of telling you what to trade. Detect the pattern, score the regime, run the walk-forward backtest, and leave synthesis to the human.
 
-Exactly one layer is permitted to cross that line, under [its own decision record](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0029-advisory-recommendation-boundary.md): an advisor that fuses conditions, live strategy signals, backtested edge and forecasts into a labelled recommendation — or into an honest flat. Three rules bind every one it emits. It is labelled advisory. It carries its rationale and its backtested basis with honest uncertainty. And the user remains the decision-maker.
+Exactly one module is allowed across that line under [ADR-0029](https://github.com/IgorKonovalov/market-analyzer/blob/main/docs/architecture/adrs/0029-advisory-recommendation-boundary.md): an advisor that combines technical conditions, live strategy signals, backtested edge, and forecasts into an explicit advisory call or an honest flat. Three schema-enforced rules bind every output it produces: it is labelled advisory, it carries its rationale and backtested basis with explicit uncertainty (building an object without a basis raises a validation error in tests), and the human remains the decision-maker. The advisor also grades its own past calls path-dependently against subsequent bars, checking whether stop or target hit first so its track record is a computed fact.
 
-Those are enforced at the artifact rather than by intent: a recommendation constructed without a basis raises a validation error, and a test asserts it. The advisor also scores its own past calls against what actually happened afterwards, path-dependently — did the stop or the target come first — so its track record is a computed fact rather than a memory.
-
-The analyst surfaces keep their read-only contract unchanged. The crossing is contained to one named component instead of relaxing the rule everywhere, and the reasoning behind _that_ choice deserves its own post.
-
-The boundary at the far end is the one that matters most:
+Containing recommendations to one named component kept every underlying analysis tool strictly read-only. And at the outer edge sits the hardest boundary in the project:
 
 > **Nothing in this app places an order.** Every surface is read-only research or labeled advisory; the one layer allowed to say _buy_ holds no keys, and trade execution is a designed-but-unbuilt arc. There is no broker connection anywhere in this repository.
 
-## The catalogue generates itself
+## Self-generating reference and verified screenshots
 
-The full tool, route and event catalogue is generated from the live sidecar and gated in CI, so it cannot drift.
+Early on, this repository's README claimed 56 MCP tools at v0.9.0 while the code actually exposed 59 tools at v0.26.0, the silent drift that opened [How 315 markdown files stay true](/projects/2026/09/12/how_315_markdown_files_stay_true/). Today the full catalogue of MCP tools, HTTP routes, and SSE events generates directly from the live sidecar and is gated in CI.
 
-That is not incidental tidiness, and it has a history. This README once claimed 56 MCP tools while the code exposed 59, and claimed version 0.9.0 while the project was at 0.26.0 — the drift that opens [the post on documentation gates](/projects/2026/09/12/how_315_markdown_files_stay_true/). A tool count typed into a manifest has nothing re-running it. A tool count generated from the registration test does.
+Beside that generated reference sit four hand-written behavioural **specs** covering the backtest engine, data providers, MCP surface, and advisory boundary. While an ADR is append-only and records _why_ we made a choice, a spec stays current and states what a subsystem guarantees right now (`MUST` invariants, linked test scenarios, and explicit honest nulls), judged by whether a reader can restate the determinism contract from that file alone.
 
-Alongside the generated catalogue sit four hand-written **specs** — living behavioural contracts for the backtest engine, the data provider, the MCP tool surface and the advisory boundary. These are a different document from a decision record: an ADR says why a choice was made and is append-only, while a spec says what the subsystem currently guarantees and is kept current. Each one carries invariants in `MUST` form, the scenarios that exercise them with the test that does it, and a section for what is _not_ guaranteed. The backtest spec states its own success criterion — a reader should be able to restate the determinism contract from that file alone — which is a better test of a document than any review checklist.
+We apply the same verification standard to visuals. Every screenshot in this post was captured at full resolution from the real app, driven **over MCP** by a Playwright harness. Because the harness renders each view through the exact MCP tools an agent calls, a screenshot cannot show a chart state that the agent interface is incapable of producing.
 
-The same instinct shows up in how the project photographs itself. The screenshots in this post were captured from the real application at full size, driven **over MCP** through a Playwright harness — the app was told to render each view through the same interface an agent uses, then photographed. A screenshot produced that way cannot show a state the tool surface is incapable of producing, which is a surprisingly common way for product screenshots to lie.
+## Same-day reversal on vendoring
 
-## It reverses fast, and writes down why
+The one-day UI inversion was not a fluke. A second reversal happened on the **very same day** as the ADR it replaced.
 
-The one-day inversion is not an isolated incident. It is how this project behaves, and the second example is sharper because the reversal happened on the _same day_ as the decision it overturned.
+An early decision committed us to **vendoring** roughly six thousand lines of data-fetching code from an older trading project I had on disk, wrapping thin adapters around it and writing a drift-check script later. On paper that sounded pragmatic.
 
-An early decision committed the project to **vendoring** its data layer from a companion project the author had lying around: reuse roughly six thousand lines of working code, own only the adapter wrappers, and police divergence with a drift-check script later. That is a defensible call, and it is the one most people would make.
+Hours later we superseded it after checking two facts against reality. First, I planned to **delete** that older repository once `market-analyzer` was finished, meaning there would be no living upstream to pull fixes from and nothing for a drift-check script to compare against. Second, the slice we actually used was **tiny**: three files totaling ~250 lines, inside which a single ~40-line HTTP and JSON helper against a public chart endpoint was the only function our adapter ever called.
 
-It was superseded the same day, and the reasoning is a model of how to reopen a decision without drama. Two facts had changed:
-
-The companion repository was going to be **deleted** once this project was complete. There was no upstream to pull fixes from and no divergence to police — the planned drift-check script would have compared the tree against a reference that no longer existed.
-
-And the carve-out actually in use was **tiny**. Three files, around 250 lines, of which exactly one function — about forty lines of HTTP and JSON parsing against a public chart API — was the only thing the adapter ever called. The "battle-tested code" argument was doing almost no work in practice.
-
-Then the general rule, which is the part worth keeping:
+The replacement ADR distilled the general test:
 
 > A vendoring discipline pays off when the upstream is alive, divergence is a real risk, and the volume is large enough that copy-with-discipline beats rewrite-from-scratch. **None of those conditions hold here.**
 
-That sentence is reusable. It states the conditions under which the _original_ decision would have been right, checks them, and finds none satisfied. Nobody has to argue about whether vendoring is good; they have to check three conditions. And the cost of keeping the policy is named concretely rather than in the abstract: a `Vendored from …` header in the source, a lock file, an unused package path, and _"a constant cognitive pull on contributors to think about a repository that will not exist by the time this app ships."_
-
-The replacement decision also does the housekeeping properly. The upstream is permitted as a read-only reference for ideas and structure, is not copied or depended on at runtime, and is _named nowhere_ afterwards — source, comments, headers, plans, diagrams, skill files, the lock file itself. A superseded decision that leaves its vocabulary scattered through the tree is a decision that keeps getting half-followed.
+Checking those three conditions spared us `Vendored from …` headers, a tracking lockfile, an unused package path, and constant mental references to a doomed repo. Just as important, the superseding ADR cleaned house completely: the old repo remained a read-only reference for ideas, zero runtime code was copied, and every mention of its name was scrubbed from source files, comments, plans, diagrams, skills, and lockfiles. A reversed decision whose vocabulary lingers across the tree keeps getting half-followed by future sessions.
 
 ## Two rules about dependencies
 
-Since this thing pulls from two large public registries, it carries a deliberate pair of dependency rules, and I think the reasoning behind the first one is under-appreciated generally.
+Pulling packages from PyPI and npm calls for explicit supply-chain hygiene, so the repo pairs two native package-manager rules.
 
-**A 14-day cooldown.** No package version younger than fourteen days may be resolved, enforced through mechanisms both package managers ship natively. The threat model is specific: a malicious version of a legitimate package, or a freshly-published typosquat, is pushed to a registry and lives in the wild for hours to days before it is flagged and yanked. The historical detect-and-takedown window is on the order of one to fourteen days.
+**A 14-day release cooldown.** Neither resolver may pick a package version published less than fourteen days ago. Committed lockfiles already protect CI installs, because frozen installs cannot absorb surprise upstream pushes. The real vulnerability window opens at **resolution time**, when adding or upgrading a dependency pulls whatever version is freshest into the lockfile and spreads it to every machine. Malicious package updates and typosquats historically get flagged and yanked within one to fourteen days; a two-week cooldown closes most of that window through built-in resolver config alone.
 
-Lockfiles already protect _installs_ — CI runs frozen, so a committed lockfile cannot silently absorb a new upstream version. The exposure is at **resolution time**, the moment a developer adds or upgrades a package, because whatever the resolver picks then gets pinned into the lockfile and propagates to every machine and to CI. The cooldown closes that window with configuration rather than custom tooling.
+What makes the rule honest is facing its downside directly: the same filter that blocks malicious young releases also blocks legitimate young CVE patches. Our ADR **accepts that lag explicitly and documents a manual override path** instead of designing an automated bypass that the policy could not actually defend.
 
-And then the honesty that makes it a real policy rather than a posture:
+Building an automatic exception for "urgent security fixes" would defeat the whole cooldown, because an urgent security patch is the exact disguise supply-chain malware wears. Accepting the delay on paper and requiring a human to review and apply any override is what survives a real incident.
 
-> the same mechanism that blocks malicious young versions also blocks legitimate young CVE patches. We need to **accept that lag explicitly and document the override path**, rather than design an automated bypass that the policy can't actually defend.
-
-An automated bypass for urgent security patches sounds responsible and would gut the policy, because "urgent security patch" is exactly what a supply-chain attack claims to be. Taking the lag, writing down that you took it, and requiring a human to override is the version that survives contact with an actual incident.
-
-**Exact pinning of direct dependencies**, as the companion rule. The cooldown bounds how _new_ a resolved version may be; the pin bounds _intent_, so no silent upgrade arrives from someone refreshing a lockfile. The two are described as a pair, which is right — either alone leaves a gap the other covers.
+**Exact pinning of direct dependencies** completes the pair. Cooldowns bound how _young_ a resolved package can be; exact pins bound _intent_, ensuring a routine lockfile refresh never slips in an unrequested minor bump.
 
 ## Where it stands
 
-Version 0.26.0, pre-1.0, in active development. Both halves run: 59 MCP tools, 29 REST operations, 28 SSE event kinds, twelve SQLite tables, thirty-odd data adapters, and fourteen views in the viewer. The MCP surface and the REST contract may still change between releases; stability begins at 1.0.0. There are no end-user installers — it is cloned and run.
+`market-analyzer` sits at v0.26.0 (pre-1.0, cloned and run locally): 59 MCP tools, 29 REST routes, 28 SSE event types, 12 SQLite tables, roughly thirty data adapters, and 14 views in the Electron window.
 
-The part I would keep if I rebuilt it from scratch is the smallest part: a sidecar that does not know who is asking. Everything else followed from that, including the reversal itself — because once the capability set is genuinely independent of its consumer, changing which consumer is primary becomes a decision about the product rather than a rewrite of it.
+If I rebuilt it tomorrow, the piece I would protect first is the smallest one: a sidecar that never knows whether a person's window or an agent's tool call is on the other end. Three months later I noticed this same two-door pattern showing up across my Linux desktop, my voxel engine Svet, and `market-analyzer` alike: one core with a clean door for a human and another for an agent. I wrote about how those three converged in [Every app has two users now](/personal/2026/12/07/every_app_has_two_users_now/).

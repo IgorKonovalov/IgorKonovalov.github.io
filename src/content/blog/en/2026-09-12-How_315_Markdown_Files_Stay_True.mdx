@@ -2,186 +2,147 @@
 title: 'How 315 markdown files stay true'
 date: 2026-09-12
 tags: ['agent-harness', 'agents', 'verification']
-description: 'Documentation conventions decay silently in an agent-written repository. Eight gates that make prose rules executable, the rot each one was written against, and the stronger move: generating the reference instead of checking it.'
+description: 'Documentation conventions decay silently in an agent-written repository. Eight gates that make prose rules executable, the failure mode each one stops, and the stronger move: generating the reference instead of checking it.'
 ---
+
+import BarChart from '../../../components/charts/BarChart.astro';
+
+> **Revised on 25 December 2026.**
 
 Some time in August I noticed that one of my repositories was lying.
 
-Its README said the application exposed 56 MCP tools. The code exposed 59. The README also said the project was at v0.9.0; it was at v0.26.0. The SQLite roster listed 8 tables against 12, the secrets roster 7 keys against 12, and the forecaster was described as direction-only months after it had stopped being that.
+Its README said `market-analyzer` exposed 56 MCP tools. The code exposed 59. The README also claimed the project was at v0.9.0; it was at v0.26.0. The SQLite roster listed 8 tables against 12, the secrets roster 7 keys against 12, and the forecaster was still described as direction-only months after it had outgrown that limitation.
 
-Nobody wrote anything false. Every one of those sentences was true when it was written. What went wrong is that **nothing re-ran them.** My own commit message, fixing it, put the diagnosis in one line:
+Nobody wrote anything false. Every one of those sentences was accurate on the day it was committed. What went wrong is that **nothing re-ran them.** My commit message fixing the file put the diagnosis in one line:
 
 > A number hardcoded in a manifest has no gate and goes stale silently, which is exactly how the README came to claim 56 tools at v0.9.0.
 
-This post is about the other repository, where I had already started taking that seriously, and about what it costs.
+This post is about my other active repository, [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), where I had started enforcing documentation rules mechanically, and about what that discipline costs.
 
-I should say at the outset that none of the eight checks below was designed in advance. Every one was written _after_ the rot it now prevents, by someone annoyed at having found the same class of problem twice. That is worth knowing before you read them as a system: they are not a framework, they are a scar tissue, and the ones you would need are the ones your own repository has already produced.
+None of the eight checks below was designed up front. Every one began as an irritation after finding the same class of mistake twice, continued as a measurement across git history — how widespread is this, actually? — and became permanent code only when the count justified policing it forever. More irritations failed that counting step than passed it: what feels like systemic drift often turns out to be two stray instances, and two instances are cheaper to fix by hand than to guard on every push.
 
-### Why this is not just "documentation rots"
+## Volume and no continuous author
 
-Documentation has always rotted, and everyone knows it. The reason this needed separate thought rather than more diligence is that two of the usual defences are unavailable.
+Documentation has always rotted, yet two ordinary defences disappear in an agent-written repository.
 
-The first is the author. In an ordinary codebase, somebody has been around long enough to feel that a page is wrong — they remember writing it, they remember the change that invalidated it, and the connection fires. Here, a session writes a plan, implements it, closes it and ends. The next session reads what it left. There is no continuous author holding the corpus in mind, so the ordinary mechanism by which staleness gets noticed does not exist. Nothing feels wrong, because nothing feels.
+The first is continuous memory. In a human-written codebase, someone has usually been around long enough to sense that a page is out of date — they remember writing the paragraph, they remember the refactor that invalidated it, and the connection fires. Here, a session writes a plan, implements it, closes it, and terminates. The next session arrives fresh, reads what was left behind, and writes more. Nobody holds the whole corpus in mind, so only written and executed rules survive.
 
-The second is scarcity. Documentation rot is usually bounded by how much documentation anyone was willing to write, which is not very much. Remove that constraint — sessions will happily write a four-page decision record at three in the morning — and the corpus grows to a size where nobody has read all of it, which means nobody can notice a contradiction between two parts of it.
+The second is scarcity. Human documentation rot is bounded by how little prose anyone bothers to write. Remove that friction — an agent session will happily draft a four-page ADR at three in the morning — and the repository grows past what any person has read cover to cover. Ritmolux's markdown corpus stands at **6,714,932 bytes across 315 files**. The volume that makes those records useful is the exact volume that defeats human attention.
 
-So the volume that makes the documentation valuable is the same volume that makes it unmaintainable by attention. That is the actual problem, and it is why the answer has to be mechanical.
+### Working record and reader documentation
 
-## Volume is the thing that changed
+Treating all 6.7 MB as one kind of prose would make the problem intractable. The corpus splits cleanly into two audiences with different failure modes:
 
-Documentation has always rotted. What is different in an agent-written repository is the rate and the shape.
+- **The working record (~5.5 MB)** holds ADRs, phased plans, and the design backlog with its archive. It exists to be searched with `rg` by a fresh session checking why a constant has a particular threshold. Plain files in a directory tree serve it best; nobody reads it linearly. A stale sentence here costs an agent session five minutes of confusion.
+- **Reader-facing documentation (~1 MB)** covers the preset guide, expression reference, palette surface, operator manual, and capture CLI. A stale claim here costs a visiting stranger their trust that the project is maintained.
 
-[Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/)'s documentation corpus is **6,714,932 bytes across 315 markdown files**. About 5.5 MB of that is the working record — the decision records, the plans, the design backlog — written to be grepped by fresh sessions. Roughly 1 MB is reader-facing.
-
-Those documents are written by sessions that do not come back. A session writes a plan, implements it, closes it, and ends; the next session reads what it left and writes more. There is no author holding the whole corpus in mind and noticing that a sentence on page 200 has stopped being true. There is no one who _remembers_ the convention. There is only what is written down, and what is checked.
-
-The reader-facing subset contains **1,059 relative markdown links, and 926 of them — 87% — point at documents outside that subset.** That is the shape of the thing: a corpus this cross-referenced cannot be held together by care. Nine hundred and twenty-six links is more than anyone will ever check by hand, once, let alone on every change — and each one of them is a small promise that a document somewhere still exists at a path somebody wrote down months ago.
-
-### Two documents wearing one hat
-
-The corpus is not one thing, and the split is what makes the problem tractable.
-
-About 5.5 MB is the **working record**: the decision records, the plans, the design backlog and its archive. That material exists to be grepped by a fresh session that needs to know why a threshold is what it is. It is well served by being plain files in a tree — no rendering, no navigation, no search beyond `rg`. Nobody reads it linearly and nobody should.
-
-The remaining megabyte is **reader-facing** — the preset guide, the expression reference, the palette surface, the operator documentation, the capture CLI. Different audience, different failure mode. A working-record document that is slightly stale costs a session five minutes of confusion. A reader-facing document that is stale costs a stranger their impression of whether the project is maintained.
-
-The two need different treatment, and separating them is half the value of having thought about it at all. It is also what made publishing possible: the site publishes the reader-facing subset and leaves the working record as files, which is the only reason a documentation site for a project with 183 decision records is not an unnavigable wall.
+Separating the two also made the public documentation site tractable: only the reader-facing megabyte is rendered into pages, keeping 183 ADRs from turning the site into an unnavigable wall.
 
 ## The convention that failed, measurably
 
-I had tried the obvious thing first, and I have the numbers on how it went.
+I tried prose conventions first, and the repository measured their failure on itself.
 
-Three files in the corpus are rosters — the decision-record index, the plans index, the closed-entries ledger. Each exists so a session can find the right document without opening a hundred of them. All three grew rows that _summarized_ the document they pointed at instead of pointing at it. The decision-record index reached **188,820 bytes — 16% of the entire corpus it indexes.** Rows 0101–0115 averaged 3,302 bytes against 152 bytes for rows 0001–0020.
+Three files in the corpus act as rosters: the ADR index, the plans index, and the closed-entries ledger. Each exists so a session can locate the right document without opening a hundred files. Gradually, sessions began writing multi-sentence summaries into index rows instead of short pointers. The ADR index swelled to **188,820 bytes — 16% of the entire corpus it indexed** — meaning a session reading the index to save context was reading a sixth of the corpus anyway.
 
-The fix was tried as a convention. A plan moved the write-ups out and wrote **"One line per plan."** three lines above the rows.
+<BarChart
+  title="Bytes per index row: pointers vs. abstracts"
+  sub="Average row size in the Ritmolux index before gating, compared against the 320-byte check-index-rows limit."
+  series={[{ name: 'bytes per row' }]}
+  rows={[
+    { label: 'Rows 0001–0020 (pointers)', values: [152] },
+    { label: 'check-index-rows gate cap', values: [320] },
+    { label: 'Rows 0101–0115 (inline abstracts)', values: [3302] },
+  ]}
+  unit=" B"
+  table={false}
+/>
 
-**Eight days later that section had regrown 7.1×**, under its own rule, in plain sight of it.
+Every bloated row was individually well-intentioned: a session had just finished a document and pasted a helpful summary into the table. We first tried fixing it by convention: a cleanup plan stripped the summaries out and placed **"One line per plan."** three lines above the table.
 
-That is the whole argument, and I did not have to construct it — the repository ran the experiment on itself:
+**Eight days later that section had regrown 7.1×**, right underneath its own rule.
 
-> A rule nothing re-runs is a rule nobody follows, so this is a gate rather than a paragraph.
+> A rule nothing re-runs is a rule nobody follows, so this is a gate instead of a paragraph.
 
-### What was actually measured
-
-One more note on where the numbers in this post came from, because "the index grew" and "the index reached 16% of the corpus it indexes" are claims of different weight, and the second requires somebody to have measured both sizes.
-
-That is how all of the figures below were arrived at. The 74 broken links across 23 files were counted by running the future gate over history. The 7.1x regrowth in eight days is two measurements of one section, dated. The 235 bare citations, the eleven broken links in code comments, the four falsified backlog entries — all counts taken _before_ the gate was written, rather than estimates made afterwards.
-
-That order is not incidental, and it explains why there are eight gates rather than thirty. Each began as an irritation, continued as a count — how common is this, actually? — and only then became code. More irritations failed the counting step than passed it: what feels like systemic rot is often two instances, and two instances are cheaper to fix by hand than to police forever.
+Turning _"keep rows short"_ into an executable check required picking a mechanical proxy. No script can reliably detect _summarising_ in prose, yet byte length separates a pointer (number, title, one-line hook) from a mini-abstract cleanly. Setting the cap at **320 bytes** lets every genuine pointer pass and rejects every abstract without judging style. Picking a measurable proxy that correlates with the property you actually care about is most of the craft of writing documentation gates.
 
 ## Eight gates
 
-There are now six checks that run in the pre-push hook and again in CI, and two more in the Pages workflow that need a built site. None of them checks code. Each was written against a specific rot, after it had already happened.
+Six documentation checks now run in `.githooks/pre-push` and again in CI, joined by two more in the GitHub Pages workflow that inspect the built site. None of them tests application code.
 
-| Gate                    | Asserts                                                                  |
-| ----------------------- | ------------------------------------------------------------------------ |
-| `check-doc-links`       | every relative markdown link resolves on disk                            |
-| `check-comment-hygiene` | no relative links, no plan-relative narration in `.rs` / `.cpp` comments |
-| `check-index-rows`      | every row in a roster is a pointer, not an abstract                      |
-| `check-backlog-claims`  | every live backlog claim carries a probe, and the probe still passes     |
-| `check-reader-prose`    | in reader documents, a citation is a link and never a bare number        |
-| `check-filter-figures`  | one subsystem's cost figures appear in exactly one document              |
-| `check-site-links`      | every rewritten link resolves on the built site                          |
-| `check-site-routes`     | every published route is reachable from the menu, not only by search     |
+| Gate                    | Asserts                                                                   |
+| ----------------------- | ------------------------------------------------------------------------- |
+| `check-doc-links`       | every relative markdown link resolves on disk                             |
+| `check-comment-hygiene` | no relative links, no plan-relative narration in `.rs` / `.cpp` comments  |
+| `check-index-rows`      | every row in a marked roster region stays within the 320-byte pointer cap |
+| `check-backlog-claims`  | every live backlog claim carries a runnable probe that still passes       |
+| `check-reader-prose`    | in preset-author docs, a citation sits inside a link, never bare          |
+| `check-filter-figures`  | one subsystem's cost figures appear in a single canonical document        |
+| `check-site-links`      | every build-rewritten link resolves on the compiled documentation site    |
+| `check-site-routes`     | every published route is reachable from the navigation menu               |
 
-The rest of this section is what each of those was written against.
+Each gate corresponds to a specific failure measured on `main`:
 
-**`check-doc-links.mjs`** — every relative markdown link resolves to a file that exists. The close ceremony `git mv`s a finished plan into `plans/done/`, which breaks links in _both_ directions: every document that named the plan at its old path, and every `../adrs/...` link inside the plan itself, now one directory too high. Link rot degrades silently and only in a browser, so nothing surfaced it. By one plan's close it had accumulated to **74 broken links across 23 files, from six consecutive closes.**
+**`check-doc-links.mjs`** verifies that every relative markdown link resolves on disk. Closing a plan runs `git mv` into `plans/done/`, breaking links in _both_ directions: external files pointing at the plan's old path, and `../adrs/...` links inside the moved plan now sitting one directory deeper. Because broken markdown links fail silently until someone clicks them in a browser, six consecutive plan closes had quietly accumulated **74 broken links across 23 files**.
 
-**`check-comment-hygiene.mjs`** — rejects two kinds of rot in Rust and C++ comments. A relative link in a `.rs` comment fails silently in three ways at once: it breaks when a plan moves to `done/`, the markdown link checker cannot see it because that script walks `.md` only, and it does not resolve in rendered rustdoc at all. Eleven were broken on `main` when this was written. The second kind is **plan-relative narration** — `this plan`, `used to`, `no longer` — written from inside a session and illegible at its close, when there is no "this plan" left, there is only the code.
+**`check-comment-hygiene.mjs`** blocks two failure modes in `.rs` and `.cpp` comments. First, relative markdown paths in source comments break silently when plans move to `done/`, evade the `.md`-only link checker, and fail to render in `rustdoc`; eleven were broken on `main` when the check landed. Second, it rejects **plan-relative narration** (`this plan`, `used to`, `no longer`) written from mid-session perspective that becomes obscure once only the code remains.
 
-The subtlety in that one is worth the whole gate. The naive word list catches `this plan`. It does not catch `before Plan 0038 Phase 2 bound it`, which reads like a citation, passes the word list, and is narration all the same — it dates the code against an event, so a reader has to reconstruct a history to decode a sentence about the present. So an elapsed-time preposition in front of a numbered citation — before / since / until / pre- / after — is reported, while the bare citation it decorates is not.
+Catching narration took one crucial refinement. A static phrase list catches `this plan`, yet misses `before Plan 0038 Phase 2 bound it` — a phrase disguised as a citation that still forces future readers to reconstruct historical order just to understand current behaviour. The script therefore flags elapsed-time prepositions (`before`, `since`, `until`, `pre-`, `after`) directly preceding a numbered plan or ADR reference, while permitting the bare reference itself.
 
-**`check-index-rows.mjs`** — every row inside a marked roster region is a pointer, not an abstract. This is the 7.1× gate, and the arithmetic behind its cap is worth a section of its own below.
+**`check-index-rows.mjs`** enforces the 320-byte pointer cap inside marked roster regions, stopping the 7.1× regrowth described above.
 
-**`check-backlog-claims.mjs`** — re-runs the machine-runnable probes that live backlog entries carry beside their claims. Four entries had been falsified, and all four the same way: each asserted something about _the repository_ — what it contains, what it documents, what is built — and each was wrong when written or shortly after. Three carried no verification stamp at all. The fourth carried one that was dated, recent and **true**, and verified the half of the entry that survived rather than the half in its own title.
+**`check-backlog-claims.mjs`** executes machine-runnable probes attached to live design-backlog entries. Auditing the backlog uncovered four falsified entries making outdated claims about what the repository contained, documented, or built. Three had no verification note at all. The fourth carried a dated, recent, **accurate** prose verification stamp — except the reviewer had checked the surviving half of the entry and missed the falsified claim in its title. A prose stamp only proves someone looked; a runnable probe re-verifies the exact assertion whenever the codebase shifts.
 
-That fourth case is why a prose stamp is not enough. It records that somebody looked, not what they looked at, and it cannot be re-run when the subject moves.
+**`check-reader-prose.mjs`** governs the five manuals read by preset authors. In source code and working records, bare citations (`ADR-0142`, `Plan 0089`) are required so thresholds remain traceable to measurements. Across three reader manuals, however, **235 bare citations** interrupted explanations aimed at users trying to learn what a parameter does. In those five files, citations must live inside markdown links: _keep the fact, demote the provenance to the link._ Links stay quiet until clicked.
 
-**`check-reader-prose.mjs`** — in the five documents a preset author reads, a citation must be inside a link, never a bare number. The repository's convention elsewhere is the opposite and stays: a code comment must name the record that earned a claim, so a threshold can be traced to the measurement behind it. But **235 bare citations** across three reader documents addressed a session reconstructing why a number exists, and were being read by someone who wanted to know what a parameter does. The rule for those five is one line: _keep the fact, demote the provenance to the link._ A link is inert until clicked; a bare number interrupts a sentence.
+**`check-filter-figures.mjs`** confines the diffusion filter's performance figures to a single canonical file — an approach general enough to deserve its own section below.
 
-**`check-filter-figures.mjs`** — one subsystem's cost figures must live in exactly one document. And the design of this one is the most transferable idea here.
+### Publishing in place and the two site gates
 
-### The one that publishes, and the two gates it needed
+The reader-facing manuals contain **1,059 relative markdown links, and 926 of them (87%) point outside the published subset** into ADRs, plans, and the design backlog.
 
-Publishing the reader-facing subset turned out to have a constraint nobody anticipated, and it was not rendering.
+Editing source files to turn those 926 paths into absolute URLs was out of the question: `check-doc-links` requires every link to resolve on disk, and relative links keep the corpus clickable inside local editors and the GitHub web UI. Instead, the site generator reads the markdown files in place without copying them and rewrites outbound links at build time. Two site-level gates then check what disk checks cannot see: `check-site-links` verifies every rewritten target in the compiled output, and `check-site-routes` verifies that every published page is reachable **from the navigation menu**, not stranded behind search alone. A page that renders cleanly yet has no path from the navigation menu is functionally missing, and nothing else in a static build will report it.
 
-The reader-facing documents contain **1,059 relative markdown links, and 926 of them — 87% — point at documents outside the published set**: into the decision records, into the plans, into the design backlog. Any site publishing the subset has to resolve those 926 somewhere.
-
-And it may not resolve them by editing the source, because the link checker asserts that every relative link resolves _on disk_, and because the same relative form is what makes these documents navigable in an editor and on GitHub. Rewriting them to absolute URLs would trade a working gate and working local navigation for a working site.
-
-So the links are rewritten at build time, the source is read in place and never copied, and two further gates exist for the things only a built site can show: one asserting every rewritten link resolves on the built output, and one asserting every published route is reachable **from the menu** rather than only by search. That second one is unusual and worth stealing — a page that exists but that no navigation path reaches is functionally missing, and nothing else in a build would tell you.
-
-The publishing workflow itself splits on the same principle as everything else here: the build job runs on every push and every pull request and is the actual guard, while the deploy job runs only from the main branch. A documentation edit that cannot render fails before it is published rather than producing a site that is confidently wrong.
+The Pages CI pipeline splits along the same boundary: the build-and-verify job runs on every push and pull request as the actual guard, while deployment runs only from `main`. Unrenderable or unlinked edits fail before merge.
 
 ## Enforce the absence of copies, not the agreement of copies
 
-That gate exists because a plan shipped one tool and documented it in three files at once — profiles, flags, the check and the cost table each written out in full, **in different words**, in three places.
+`check-filter-figures` was born after one plan shipped a benchmark tool and documented its profiles, CLI flags, verification command, and cost table in full across three separate files — **in different words**.
 
-Copies written in different words cannot be diffed, so they disagree silently by construction. That was not hypothetical: at that plan's close review, a correction to the cost figures enumerated two of the three copies and missed the third. It was found by grepping the numerals _after_ the file list had been written down and committed.
+Paraphrased duplicates cannot be diffed automatically, so they drift silently by construction. During that plan's close review, an update to the cost numbers caught two of the files and missed the third; only a manual grep for raw digits after commit exposed the straggler.
 
-The obvious gate would compare the three copies for agreement. It would have reproduced the miss exactly, because **the copy that broke it was the one outside the list.** A same-value check across a known list can only ever be as good as the list, and the list is written by the same person who forgot the third file.
+A naive gate would parse the three known files and assert their numbers match. That check would have failed in the exact way the human review did: **the dangerous copy is always the fourth one nobody added to the checker's file list.** Whenever the person who might forget a duplicate is also responsible for maintaining the list of duplicates, the check inherits the blind spot.
 
-So the gate asserts the _absence_ of copies instead. There is one canonical page, and a stray figure anywhere else is the failure. You cannot forget to add a new copy to the list, because there is no list.
-
-### Two more generated blocks, and the rule they share
-
-The parameter roster is the largest generated artifact, but it is not the only one, and the pattern is consistent enough to state as a rule.
-
-A long document carries a **generated contents block** — regenerated by a script, held to matching by a check, and never hand-edited. A published document past a size threshold **splits into routes by size** rather than by someone's judgement about where a natural break falls. The diffusion filter's cost figures live on exactly one page, held there by the gate described above.
-
-The shared rule is: _if a block of a document is derivable from something else in the repository, derive it, and make a hand edit fail._ The markers matter as much as the generation. A generated region bounded by explicit begin and end markers, with a test asserting the committed content matches what the generator would write, is safe to edit around — the essays above and below stay hand-written, and only the derived block is frozen.
-
-The failure mode this avoids is the one where a file is either fully generated (and therefore has nowhere for a human to add depth) or fully manual (and therefore drifts). Markers let one file be both.
+Asserting the _absence_ of copies removes the list altogether. One canonical page owns the subsystem's cost figures, and matching figure patterns anywhere else fail the gate immediately. You cannot forget to register a new duplicate in the list when there is no list to maintain.
 
 ## The stronger move is to generate it
 
-Gating prose is a holding action. The end state is prose that cannot be wrong because nobody writes it.
+Policing hand-written prose is a holding action. Eliminating hand-written prose where code already holds the truth is permanent.
 
-The largest public surface of Ritmolux is the preset format, and its reference is a 268 KB file. That file was already guarded — a test asserted that every parameter the engine declares is named in it — and the guard proved the wrong property. It asserted that each declared name appeared in backticks _somewhere_, which a single one-row-per-system table satisfied. So it could not notice that a parameter's default had changed, that a documented range no longer read, or that a parameter was named and never explained.
+As covered in the [Ritmolux architecture post](/projects/2026/09/10/ritmolux_one_core_two_frontends/), the engine's largest public surface is its editable text preset format, documented in a 268 KB reference manual. An older test verified that every parameter declared in Rust appeared in backticks _somewhere_ in that manual — a condition satisfied even by a bare summary table. Parameter names stayed synchronized across the declaration list, setter match, and markdown file, while **defaults, valid ranges, and meanings drifted unchecked.**
 
-Put precisely: the three copies of each name — the declaration list, the setter match, the reference — were held to each other. **The meaning was held to nothing.**
+[ADR-0170](https://github.com/IgorKonovalov/Ritmolux/blob/main/docs/adrs/0170-a-parameters-reference-row-is-generated-from-the-declaration-the-engine-reads.md) replaced the engine's bare parameter-name list with `ParamSpec` structs — name, default value, effective range, and a one-line summary — and generates the markdown reference tables directly into a block bounded by explicit begin and end markers. Any manual edit inside the markers fails CI, while the deeper explanatory essays outside the markers remain hand-written. The old backtick-presence check retired by construction: a declared parameter cannot be absent from a table generated out of the declarations. In its place sits the assertion the old test could never express — that every `ParamSpec` carries a non-empty documentation string.
 
-[ADR-0170](https://github.com/IgorKonovalov/Ritmolux/blob/main/docs/adrs/0170-a-parameters-reference-row-is-generated-from-the-declaration-the-engine-reads.md) replaced the bare name list in the engine with a `ParamSpec` — name, default, the range that reads, and a one-line doc — and generates the reference tables from those declarations into a block between markers. A hand edit inside the markers fails the test. The essays below the markers stay hand-written, and are where depth lives.
+The same marker rule now drives table-of-contents blocks in long manuals, while oversized published pages split into routes automatically by byte budget instead of manual chapter guesswork: _if a block is derivable from a repository source of truth, derive it between markers and fail hand edits._ Markers avoid the false choice between a lifeless 100%-generated reference and a drifting 100%-manual guide.
 
-The old test is retired by construction: a declared parameter cannot be absent from a block generated from the declarations. What replaces it is the assertion the old test could not state — that every spec carries a non-empty doc line.
+Generation was not free, and ADR-0170 recorded three real costs:
 
-I am not going to pretend it was free. The decision's own list of negatives is the honest part:
+- **Roughly two hundred one-line summaries had to be condensed into Rust once** from existing prose essays.
+- **Each Rust summary coexists with the longer prose essay below the table.** By rule, the `ParamSpec` line owns the _definition_ and the essay owns _usage discussion_, checked for contradiction during plan close review.
+- **A spec default and a runtime reset value are still two copies of one number** unless the engine reads its reset state _from_ `ParamSpec`. The migration plan wired scene reset directly to `ParamSpec`; generating tables from an unused struct just shifts the lie one file over.
 
-- **Roughly two hundred one-line docs had to be written, in Rust, once.** The material existed in the essays; the work was condensing it, not researching it.
-- **A doc line in Rust is a second place to say what a parameter does**, beside its essay. The rule is that the spec's line is the _definition_ and the essay is the _discussion_, and the plan's review checks that no essay contradicts its table.
-- A default declared in a spec and a default applied at reset are **two copies of one number** until the scene reads its default _from_ the spec. The plan required that read, so the table cannot state a default the engine does not apply.
+## What this does not buy, and what to build first
 
-That last bullet is the pattern in miniature. Generating a document from a declaration only helps if the declaration is the thing the program actually uses. Otherwise you have moved the lie one file to the left.
+None of these eight gates makes writing clear. Mechanical checks verify that links resolve, index rows stay compact, figures live in one place, citations sit inside links, and backlog claims pass runnable probes. Whether an explanation actually helps a newcomer still depends on human reading.
 
-### The arithmetic behind a cap
+Every gate also carries ongoing friction: each took a plan phase to build, and each can fail on a Friday afternoon for tangential reasons. Keeping `.githooks/pre-push` limited to the fast checks is mandatory. Once a slow hook annoys someone into disabling it or passing `--no-verify`, the result is worse than having no check at all — the gate's existence was the only reason nobody was checking by hand, and its silence hides the regression.
 
-One detail about the index-row gate, because "keep rows short" is a rule and _320 bytes_ is a gate, and the difference between them is a calculation somebody did.
+If you adopt any of this for a growing markdown repository, build them in order of return on cost:
 
-The index exists so a session can find the right document without opening a hundred of them. That is its entire job, and it implies a size: the index has to be cheap enough to read in full. At 188,820 bytes it was 16% of the corpus it indexed, which means a session reading the index to avoid reading documents was reading a sixth of the documents anyway.
+1. **Link checking first.** Fifty lines of script catch silent path breakage the first time a file moves. Any repository past thirty markdown files benefits, agent-written or not.
+2. **Index-row length caps second.** Any file meant to locate other files will steadily accumulate summaries, because summarizing helps locally and hurts only in aggregate.
+3. **Marker-bounded generated blocks third**, wherever prose repeats declarations the runtime already owns. It is the most expensive step up front and the only one that deletes a drift class outright.
+4. **Project-specific prose hygiene last, if ever.** Comment narration and citation wrapping paid off against high measured counts in Ritmolux, yet copying a rule for a problem your repository has never exhibited only slows your build.
 
-A row that is a pointer — a number, a title, a one-line hook — fits comfortably in a couple of hundred bytes. Rows 0001–0020 averaged 152. Rows 0101–0115 averaged 3,302, which is not a longer pointer; it is an abstract of the document, written by someone who had just finished it and had the summary in their head. Every one of those was individually reasonable.
+What mechanical gates bought in September was permission for the corpus to be **large**: 315 files, 6.7 MB, and 1,059 reader cross-references written across hundreds of disconnected sessions, published directly from source at [igorkonovalov.github.io/Ritmolux](https://igorkonovalov.github.io/Ritmolux/).
 
-The cap is set where a pointer fits and an abstract does not, so the gate does not have to detect _summarising_ — an impossible thing to check mechanically. It checks length, and length is a proxy that happens to separate the two cleanly. Picking a checkable proxy that correlates with the property you actually want, rather than trying to check the property, is most of the craft in writing a gate at all.
-
-## What this does not buy
-
-It does not make the documentation good. Every one of these gates is a check on a _mechanical_ property — a link resolves, a row is short, a figure appears once, a citation is wrapped, a claim carries a runnable probe. None of them can tell whether an explanation is clear, whether an example is well chosen, or whether the document answers the question a reader actually arrived with. That work is still done by reading, and it is still the harder half.
-
-And there is a cost I would name to anyone considering this. Every gate above was written _after_ the rot it prevents, which means each one cost a plan phase to build and each one is a thing that can fail on a Friday for reasons unrelated to what you were doing. The pre-push hook is deliberately kept to the fast subset for exactly this reason — a gate that hurts gets disabled, and then it is worth less than nothing, because its existence was the reason nobody was checking by hand.
-
-### Which of these to build first
-
-If any of this is worth copying, the order matters, because the gates are not equally valuable and the cheap one is also the best.
-
-**Start with the link checker.** It is fifty lines, it catches a whole class of rot that degrades invisibly, and it pays for itself the first time a file moves. Every project with more than thirty markdown files should have one, agent-written or not.
-
-**Then whatever your equivalent of the index is.** Any file whose job is to help you find other files will grow toward summarising them, because summarising is helpful in the moment and costly only in aggregate. It is the most reliable rot in the set.
-
-**Then the generated blocks**, wherever a document restates something the code declares. This is the only one that eliminates the problem rather than policing it, and it is also the most expensive — the parameter roster cost roughly two hundred one-line documentation strings written in Rust.
-
-**The prose gates last**, if at all. Citation form and comment hygiene are the ones most specific to how this project works; they were written against measured rot here and might catch nothing in a repository with different habits. Copying a gate that has never caught anything in your codebase is how you end up with a slow build and no benefit.
-
-What it buys is narrow and, I think, worth it: the documentation is allowed to be **large**. 315 files, 6.7 MB, 1,059 cross-references, written by sessions that never met. That corpus is only navigable because a fixed set of mechanical properties are true of all of it, always, and are true because a machine re-asserts them on every push rather than because someone remembered.
-
-The result of that is [igorkonovalov.github.io/Ritmolux](https://igorkonovalov.github.io/Ritmolux/) — the same documents the repository holds, published in place and never copied, with search over them.
+Three months later, [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/) exposed the ceiling of that bargain. Mechanical link and index gates kept individual claims true, yet multi-megabyte agent corpora proved too large for either a human maintainer or a fresh agent session to hold in focus — forcing hard word caps on plans, rules, and indexes alongside the truth checks.

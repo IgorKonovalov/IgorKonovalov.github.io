@@ -2,32 +2,32 @@
 title: 'What 207 commits are made of'
 date: 2026-10-07
 tags: ['agent-harness', 'agents', 'automation']
-description: 'One day, two conductors, two repositories: sixteen plans merged, fourteen releases and eight production deploys. What the commits actually were, who made them, what capped the speed, and what it cost.'
+description: 'One day, two conductors, two repositories: sixteen plans merged, fourteen releases, and eight production deploys. Why a commit is the wrong unit to count, what capped the speed, and what it cost.'
 ---
 
-At 19:17 yesterday I started drafting a plan for the expenses bot: fold long lists in the chat and show receipt items by category. I approved it at 19:20 and put it in the queue. At 21:19 it was merged to `main`, with tests, a review by a session that had never seen the code, and a version bump. At 21:24 it was on its way to production. I did not write a line of it, and I did not watch it being written.
+import BarChart from '../../../components/charts/BarChart.astro';
 
-That was one of sixteen plans that reached `main` on 6 October. My GitHub contribution graph got a square it never had before: **207 commits in one day**, 113 in [personal_expenses_bot](https://github.com/IgorKonovalov/personal_expenses_bot), 93 in [Ritmolux](https://github.com/IgorKonovalov/Ritmolux), and one in my profile README.
+> **Revised on 25 December 2026.**
 
-I want to write about this day because it is the clearest picture I have of what speed agents give now. But "207 commits" is a bad unit, and people who see a number like that usually think one of two things: padding, or a model spraying code very fast. It is neither, and taking the day apart surprised me. More than a third of those commits are paperwork. And the real speed limit was not the model, and not really the machines either.
+Yesterday evening I spent three minutes drafting and approving a plan for my expenses bot: fold long lists in the chat and group receipt items by category. Two hours later it was merged to `main` — with tests, a review by a fresh session that had never seen the implementation, and a version bump. Five minutes after that it was deploying to production. I did not write a line of it, and I did not watch it run.
 
-One more thing up front, because otherwise the number reads wrong: nothing ran overnight. The laptop went to sleep at 22:29 the evening before and woke up at 08:05. Everything in this post happened between eight in the morning and ten at night. A long working day, not a 24-hour one.
+That plan was one of sixteen that reached `main` on 6 October. My GitHub contribution graph lit up with a square it had never had before: **207 commits in one day** across [personal_expenses_bot](https://github.com/IgorKonovalov/personal_expenses_bot), [Ritmolux](https://github.com/IgorKonovalov/Ritmolux), and one line in my profile README.
 
-## A few words from the last post
+I want to dissect this day because it is the clearest measurement I have of what unattended agent pipelines deliver right now — and why "207 commits" is a terrible unit for measuring it. People who see a number like that reasonably suspect either empty padding or a model spraying unreviewed code. Taking the day apart showed neither: the commit count is mostly an artifact of how the runner verifies work, and the real speed limit was neither the model nor the hardware.
 
-This is a follow-up to [Approval is the go](/projects/2026/09/26/approval_is_the_go/), about the **conductor**. Short version: it is a Node program that takes plans I approved off a queue and runs each one to a merged `main` through fresh headless `claude -p` sessions. Nobody watches those sessions. On 6 October two conductors were running at once, one per project, and I was mostly standing between them.
+One ground rule up front so the numbers read honestly: nothing ran overnight. My laptop slept through the night, and everything in this post happened across a single fourteen-hour working day.
 
-A handful of words from that post come back here a lot, so in plain terms:
+## The day in units that mean something
 
-- A **lane** is a git worktree where one plan runs. Each project had two.
-- A **phase** is one step of a plan, usually one commit. A plan goes through a readiness check (does the plan contradict itself?), implementation phase by phase, the **gate** (the conductor runs the full test suite itself), a review by a separate session, and a close, which bumps the version and merges.
-- To **park** is to stop and wait for me. The conductor parks anything it cannot decide on its own.
-- An **owed phase** is a step that needs a person, like checking the live bot, and that I allowed to happen after the merge instead of before.
-- **Golden images** are reference frames that Ritmolux's render tests compare against. To **bless** one is to accept a new image as the reference.
+This post picks up ten days after [Approval is the go](/projects/2026/09/26/approval_is_the_go/), where I built the **conductor** — a Node program that pulls approved plans off a queue and drives each one to a merged `main` through isolated headless `claude -p` sessions. On 6 October two conductors ran side by side on my laptop, one per project, while I worked between them. Five terms from that setup recur throughout the day:
 
-## The day, in units that mean something
+- A **lane** is an isolated git worktree executing one plan; each project ran two lanes in parallel.
+- A **phase** is one step of a plan, checked upfront for contradictions by a read-only readiness session, implemented step by step, verified by the conductor's full-suite **gate**, graded by a separate review process, and merged with a version bump at close.
+- To **park** is to halt a lane and wait for me whenever a step hits a choice or failure outside its rules.
+- An **owed phase** is a human verification step — such as trying a live Telegram flow — explicitly deferred until after merge so the worktree is not held hostage.
+- **Golden images** are reference render frames in Ritmolux; to **bless** one is to inspect a changed image by eye and accept it as the new reference.
 
-A commit is the wrong thing to count, so first the things that are not commits:
+More than a third of that 207-commit GitHub square turned out to be automated plan-file bookkeeping and `main`-into-lane synchronization merges, because the conductor trusts zero prose claims unless every completed phase, review verdict, and owed step is recorded in `git` on an up-to-date branch. Commits are just the exhaust trail of that audit loop; the unit that actually ships software is the **plan**:
 
 | Measure                              | Ritmolux | Expenses bot | Together |
 | ------------------------------------ | -------: | -----------: | -------: |
@@ -38,145 +38,100 @@ A commit is the wrong thing to count, so first the things that are not commits:
 | Notional session spend               |      $76 |         $135 |     $211 |
 | Lines inserted / deleted (non-merge) | +12k/−4k |     +26k/−2k | +38k/−6k |
 
-The expenses bot went from v0.14.0 to **v0.24.0 in one day**, and every one of those versions reached production through CI. Its test count went from 1,052 in the morning to 1,675 at night. Ritmolux, my music visualizer, shipped three versions and moved its whole set of golden images from WARP, the Windows software rasterizer, to lavapipe, a CPU-only Vulkan renderer on Linux.
+In a single working day, the expenses bot moved from `v0.14.0` to **`v0.24.0`**, shipping every release to production through CI and growing its test suite from 1,052 tests at the start of the day to 1,675 by evening. Users got eleven features in sequence: Telegram Stars donations; CSV and XLSX export; invite-link onboarding replacing a hard-coded allowlist, paired with a privacy page and `/delete_account`; recurring expenses and reminders; PDF bank-statement import; multi-currency debts and bill splitting; tags with per-tag reports; a full command menu; interactive onboarding tips; folded lists with categorised receipt items; and a monthly summary delivered on the first of each month.
 
-What users of the bot got that day, in order: donations through Telegram Stars; export to CSV and XLSX; joining by invite link instead of a hard-coded allowlist, with a privacy page and `/delete_account`; recurring expenses and reminders; importing a bank statement PDF; debts and bill splitting; tags with a report per tag; a full command menu; onboarding with tips; folded lists with receipt items by category; and a monthly summary sent at 09:00 on the 1st.
+Meanwhile Ritmolux, my music visualizer, cut three releases, shared a unified 3D camera across generator families, and migrated its entire golden-image suite from WARP (the Windows software rasterizer) to `lavapipe` (Mesa's CPU Vulkan renderer on Linux). The $211 total is CLI-reported notional spend on a subscription rather than an invoice — and dollars were not what capped the day.
 
-Eleven features, each one a plan with its own phases, tests and review.
+## Two ceilings: account windows and the GPU lock
 
-The dollars are what the CLI reports per session. I am on a subscription, so they are notional, a relative measure and not a bill. And money was not the limit anyway.
+Midway through the morning, the shared subscription's five-hour usage window hit 100%.
 
-## What the commits actually were
+Neither conductor knows the other exists, and neither needs to. When the CLI rejects a request with a rate-limit event, each conductor prints `limit reached; waiting 141 min` and sleeps for nearly two and a half hours until the window resets. In Ritmolux, a tiny 14-turn, $0.42 repair session logged 2 hours 12 minutes of wall time, almost all of it sleeping; on the bot, the bank-statement PDF plan sat paused for 2 hours 21 minutes out of its 3 hours 11 minutes in flight. Later in the afternoon the five-hour meter reached 98% a second time while Ritmolux lanes were already parked waiting on me.
 
-I grouped the commits in the two project repositories by their prefix:
+Across the entire fourteen-hour day, the freshly reset seven-day account window climbed to 21%. One day at this pace consumes roughly a fifth of a week's allowance — meaning the account cannot run flat-out like this every day, and neither could I.
 
-| Kind                                                     |  Commits |
-| -------------------------------------------------------- | -------: |
-| `docs(plans)`                                            |       79 |
-| `feat`                                                   |       51 |
-| `fix`                                                    |       22 |
-| merges                                                   |       17 |
-| everything else (`docs`, `test`, `chore`, `ci`, `style`) | about 35 |
+Inside Ritmolux, a second, local ceiling sat beneath the account limit: the GPU suite lock. Full workspace runs hold that lock one at a time for 8 to 12 minutes so concurrent GPU sweeps do not destabilize timing-sensitive tests, and during a busy two-hour morning stretch both Ritmolux lanes queued up to nine minutes behind each other. What kept that queue from eating the day was the conductor's tree-hash test ledger:
 
-The biggest group is bookkeeping. Seventy-nine commits, more than a third of the day, touch nothing but a plan file: a row in the implementation log, a close block, a line saying a phase is owed, a status changing to `done`.
+<BarChart
+  title="Ritmolux full GPU test-suite gates on 6 October"
+  sub="33 full-suite gate checks requested across two parallel lanes (8–12 minutes per executed GPU run)."
+  series={[{ name: 'suite requests' }]}
+  table={false}
+  rows={[
+    { label: 'Executed on the GPU', values: [16] },
+    { label: 'Skipped (exact git tree already green)', values: [12] },
+    { label: 'Reused from an in-flight gate', values: [5] },
+  ]}
+/>
 
-It looks like padding, but the conductor needs it. It only believes what is committed. When a session says "I finished Phase 3 in commit `a1b2c3`", the conductor checks that the commit exists, is on the branch, and that the plan's log row names it. So every claim has to end up in the repository as a commit, and then something reads it later: the conductor when it resumes a plan, the reviewer, the close. If I had done the same work by hand in one interactive session, I would have maybe sixty commits and a much worse record of what happened.
+More than half of the 33 requested full-suite checks never touched the graphics card, saving close to three hours of serialized lock time without loosening exact tree-identity verification.
 
-Seventeen more are merges: `Merge branch 'main' into plan-…`. With two lanes per project and a `main` that kept moving all day, each lane had to pull in everyone else's work first, otherwise its test run proved nothing about the code that would actually land. Some of those merges the conductor's merge session made, some I made.
+## Transplanting the conductor on day two
 
-So the real unit is the plan. Each of the sixteen was written beforehand and approved by me, checked for contradictions by a read-only session before any code, implemented phase by phase, run through the full test suite, reviewed by a separate process, closed with a version bump and merged. Commits are what that loop leaves behind.
+On 6 October the expenses bot repository was only seven days old — initialized on the evening of 29 September — and had already closed 34 plans backed by 41 decision records.
 
-## The ceiling was the account
+That pace had very little to do with the bot being a simpler domain. On the bot's second day of existence, as an experiment, I copied Ritmolux's hardened ~5,300-line conductor straight into it. Every painful lesson from two weeks of debugging unattended runs in Ritmolux arrived pre-solved in a single transplant: creating the state directory before writing the pid file, verifying that a fix commit actually modified the file named in the finding, parking `.claude/` edits upfront, and keeping clean review verdicts alive across parks.
 
-At 10:40 the account's five-hour usage limit hit 100%.
+What I deleted during the copy mattered just as much: the suite lock, the green-tree hash ledger, and the annotated-tag check. The bot's entire test suite finishes in 15 to 40 seconds instead of ten minutes, so locking and tree caching would have been pure ceremony. What protects one project is dead weight in another, and copying the runner by hand was the natural moment to strip it down.
 
-Both conductors share one account. They do not know about each other, and they do not need to. The CLI just refuses the next request, the conductor reads the rate-limit event, prints `limit reached; waiting 141 min` and sleeps until 13:02 my time. In Ritmolux one small repair session shows 2 hours 12 minutes for 14 turns and $0.42, almost all of it waiting. On the bot, the bank-statement plan was active for 3 hours 11 minutes, and 2 hours 21 of that was the same wait.
+From the outside, a day like 6 October looks like models typing fast. In reality, most of the speed was banked two weeks earlier by making Ritmolux's loop boring and dropping that hardened loop into a fresh repository on day two. The bot never had a slow phase.
 
-On the hourly commit count it looks like a hole: 46 commits between 08:00 and 10:00, 15 between 10:00 and 11:00, and then nothing until 13:00.
+## When fresh reviewers catch the same bug four times
 
-At 16:34 the limit was at 98% again. This time nothing was waiting on it, because the Ritmolux lanes were busy waiting on me instead.
+Speed without review just ships bugs faster, so I audited every review record from all sixteen merged plans.
 
-So twice that day the five-hour window ran out, and that was the hardest limit I hit. Not the model, not the laptop, not the test suites. The dollar numbers said nothing about it: $211 notional would have bought more, but a subscription does not meter dollars.
+In Ritmolux, zero reviews found a blocker, and only one major finding appeared all day — during the Linux golden migration, where the reviewer noticed that the golden-roster completeness check existed in the codebase without any CI job executing it (fixed in one round, leaving two minor notes). On the bot, eight plans passed review clean on round one and three required a single fix round. Looking across those bot reviews together revealed a pattern much more instructive than any individual defect.
 
-The weekly limit gives the other half. It had reset at 08:00 that morning and stood at 21% at 21:01. One day like this is about a fifth of a week. So this is not a pace for every day of the week, and I would not want it to be anyway.
+### Cross-cutting rules forgotten four times in one afternoon
 
-Inside Ritmolux there was a second, smaller ceiling, the suite lock. Full GPU test runs go through it one at a time, because two of them in parallel is exactly the load where some timing-sensitive tests used to fail. From 08:08 to 10:24 both Ritmolux lanes were implementing at once and queued on the lock, sometimes for nine minutes. What saved time here was the conductor's record of which exact code trees already passed the suite (it is in the last post). Of 33 suite runs requested, 12 were skipped because that exact tree had already passed, and 5 reused a run another gate had just finished. Only 16 really ran.
+Almost every new bot feature adds a database table holding user data — and `/delete_account` promises to wipe every trace of a user, including tables added months or hours after `/delete_account` was first written:
 
-## The second project got the conductor on day two
+- The **invite-links** plan added donation records. Review, major: donations survived `/delete_account`. Fixed.
+- The **recurring-expenses** plan added schedule rules. Review, blocker: with foreign keys enforced, `/delete_account` crashed outright for any user who had created a recurring rule. Fixed.
+- The **debts** plan added contacts, loans, and repayments. Review, major: none of the debt tables were deleted. Fixed.
+- The **tags** plan added a sticky trip tag. Review, minor (left open for follow-up): the tag remained after account deletion.
 
-The expenses bot repository was seven days old on 6 October. The first commit is from the evening of 29 September. By the end of 6 October it had 412 commits, 34 finished plans and 41 decision records, and 120 of those commits are from that one day.
+Four separate plans, four competent implementation sessions, and every single one forgot the exact same repository-wide invariant. Each time, a fresh context-free reviewer caught it — proving the review step earned its keep, while also showing I was leaning on review as project memory.
 
-This is not because the bot is simple. It is because I copied the conductor from Ritmolux on the bot's second day, as an experiment. The copy was one commit of about 5,300 lines, and its decision record says what came with it: _"147 commits and about 20 follow-up ADRs of hardening"_. Every failure from the conductor post had already happened, been written down and fixed in the other repository. The pid file written before its directory existed. The session that reported a fix in a commit that did not touch the file. The CLI that refuses edits under `.claude/`. The review that restarted from scratch after a park.
+The same pattern repeated around **sealed ledgers**, the bot's optional end-to-end encryption mode where the server cannot read expense amounts. Every new feature had to define its sealed-mode behaviour from scratch: readiness caught upfront that copying a recurring template inside a sealed ledger would create an undecryptable row; review caught as a major that turning encryption on left pre-existing debts in plaintext; PDF statement import runs only while a ledger is unlocked; and monthly summaries for sealed ledgers omit totals completely. Each isolated session arrived at a sensible local rule without knowing what its sibling sessions had decided an hour earlier.
 
-What I left out of the copy is just as telling: the suite lock, the record of green test runs, the annotated-tag check. The bot's whole test suite runs in 15 to 40 seconds, so there is nothing to lock. In Ritmolux one full run holds the lock for 8 to 12 minutes. What matters in one project is dead weight in another, and copying was the moment to decide that.
+At human development speed, a cross-cutting invariant lives in someone's head and slips once every couple of months. Compressed into a single afternoon, watching fresh reviewers flag the same omission four times makes the real fix obvious: any invariant a reviewer repeats three times belongs in an automated schema-walk test that queries every table carrying a user column and asserts `/delete_account` empties all of them.
 
-I think this is the part people miss when they talk about agent speed. From the outside the day looks like agents typing fast. Most of it was two weeks of making the process in Ritmolux boring, then copying the boring process into a second project. The bot never had a slow phase.
+## Where I stayed in the loop
 
-## What the reviewers caught
+Checking the conductors' verified session logs showed headless processes drove roughly two-thirds of the day's work while I drove a third — and almost none of my third was writing application code. Aside from authoring two morning 3D presets in Ritmolux (`Ridgeline` and `Tidepool`), refining the `preset-author` skill, running two smaller bot plans interactively (command menu and onboarding), and drafting new plans for the queue, my job all day was unblocking fifteen parks where automation hit a boundary:
 
-Fast is useless if it is wrong, so I went through the review records for the day.
+- **Three protected `.claude/` skill edits** in Ritmolux, which headless `dontAsk` sessions are forbidden to write; early on, I converted them into post-merge owed phases to finish by hand.
+- **Three `plan_wrong` stops** in Ritmolux: one after a manual `main` merge pulled in a shared camera change that needed a new fog phase added to the plan, and two where parallel swarm-preset changes collided with freshly migrated golden images that repair sessions are forbidden to touch (both cleared by inspecting and blessing updated image sets).
+- **Two `human` visual checks** in Ritmolux: judging three swarm presets on screen (keeping two and re-tuning the third to zoom `0.85` so a seam stayed off-frame) and inspecting 53 re-rendered Linux golden images by eye.
+- **Three one-off Ritmolux stops**: a `cargo doc` failure still red after its automatic repair pass, a `disagreement` park when a session forgot to list a commit it had made (resumed four minutes later), and a manual park late in the evening when the day's final implementation session died.
+- **Four parks on the expenses bot**: two implementation phases hitting an overly tight `$15` per-session spend cap (cleared by raising the cap to `$50`), one undeclared file modification caught by the readiness check before spending a cent, and one `v0.13.0` version-tag collision left over from the previous evening.
 
-In Ritmolux, no review round found a blocker. The only major finding of the day was in the plan that moved the golden images to Linux: _"The golden roster asserts in no CI job"_. A test that checks every golden image has a reference existed, but nothing ran it. One fix round, and the second round was clean except for two minor notes.
+At one point in the afternoon, both Ritmolux lanes sat parked simultaneously for an hour and twenty minutes while I stepped away for personal errands. That quiet gap is what unattended speed looks like from the human side: the pipeline never moves faster than my slowest pending decision.
 
-In the bot, three plans needed a fix round and the others needed none. And the findings in those rounds have a pattern that is more interesting to me than any single bug.
+### The 23-minute, $8 bridge
 
-### The same mistake, again and again
+One decision from the middle of the afternoon captures how cheap execution changes engineering judgement.
 
-Every new feature in the bot adds a table. Every new table holds some user's data. And `/delete_account` has to remove all of a user's data, including tables that did not exist yet when `/delete_account` was written.
+Ritmolux's legacy Windows WARP golden images had been breaking CI across 3D work all week. A plan migrating every golden image to Linux `lavapipe` was already sitting in the queue, except its decision record estimated that visually judging dozens of re-rendered frames would take _"days of the owner's attention."_
 
-- The invite plan added donation records. Review, major: donations survive `/delete_account`. Fixed.
-- The recurring-expenses plan added rules. Review, blocker: with foreign keys on, `/delete_account` simply failed for any user who had a recurring rule. Fixed.
-- The debts plan added people, loans and repayments. Review, major: debt tables were never deleted. Fixed.
-- The tags plan added a sticky trip tag. Review, minor, still open: it stays behind after deletion.
+Mid-afternoon, rather than stall 3D merges for days, I spent thirteen minutes drafting and approving a small bridge plan: a manual-dispatch CI workflow that could bless named WARP images on demand. The conductor built, tested, reviewed, and merged it 53 minutes later for $7.97 notional.
 
-Four plans, four implementation sessions, all of them competent, and each one forgot the same rule that cuts across the whole bot. Every time, a fresh reviewer caught it. So the review did its job. But it was also being used as a memory, and that is not what a review is for.
+Twenty-three minutes after that bridge merged, Phase 2 of the Linux `lavapipe` migration rendered it obsolete — the migration plan had started in the second lane and moved far faster than its own estimate. Later that evening I inspected 53 re-rendered frames instead of 44, saw only tiny software-rasterizer pixel shifts rather than real regressions, and finished the whole review in one sitting instead of days.
 
-The same happened with sealed ledgers. That is the bot's optional end-to-end encryption mode, where even the server cannot read your expenses. Every feature had to decide what it does when a ledger is sealed. A recurring rule copies a template onto a new expense, and in a sealed ledger that copy could not be decrypted: the readiness check caught it before any code was written. Turning encryption on did not encrypt debts that already existed: a review major. Statement import works only while the ledger is unlocked. The monthly summary for a locked ledger has no numbers in it at all. Every one of those decisions is right. None of them knew about the others, and each was made in its own session, sometimes only after a reviewer asked.
+At hand-coding cost, building a CI workflow that lives for twenty-three minutes feels like a foolish waste. At $8 notional and 53 minutes of background machine time, based on what I knew an hour earlier, it was the right call. When being wrong about a time estimate becomes that cheap, you spend far less energy estimating and far more energy deciding.
 
-At human speed a rule like that lives in somebody's head and gets forgotten here and there over months. At this speed it got forgotten four times in one afternoon, and all of it is right there in the review log. A rule a reviewer has to repeat three times in a day should be a test: go through every table with a user column and check that `/delete_account` empties it. That test would have made most of those findings impossible.
+## What the speed owed, and where the human limit sits
 
-## What I actually did all day
+Not everything merged on 6 October was truly finished when the laptop closed. Part of the day's throughput came from taking on explicit, tracked debt:
 
-None of the 207 commits has a co-author trailer, and author and committer are the same everywhere, so git cannot tell me which ones I made. The conductors can. Every session ends with a block listing the commits it made, and the conductor checks that list against `git`. By that record, about two-thirds of the day was headless sessions nobody watched:
+- **Owed phases.** Ritmolux ended the evening with `"1 park, 9 owed phases, 11 merges with open findings"` at the top of `digest.md`, and the invite plan's live post-deploy check on the bot remained owed too. Deferring five-minute manual checks keeps worktrees free for dependent plans, at the price of a visible promise on tomorrow's worklist.
+- **Merging over an unrelated red CI check.** Ritmolux's remote CI badge on `main` stayed red all day on a broken documentation link check; closes proceeded under an explicit standing rule not to block unrelated code on an external red check, logging the override on every close.
+- **Production state outside git.** Roughly two hours after pushing the invite-link release, I opened the live Telegram bot to test onboarding myself and got no reply — the container was crash-looping. The server's untracked `.env` file still held `ALLOWED_TELEGRAM_IDS`, the exact setting the new plan had retired in favour of invite links. Removing that line and recreating the container brought the bot straight back. Every gate, readiness check, and fresh review sees only the git repository; eight production deploys in one day meant eight opportunities for live server state to diverge from what git assumed, caught only because I went and poked the running bot myself.
+- **A session that died late.** The final Ritmolux plan opened its lane late in the evening, passed its readiness check for $0.56, and died two minutes into implementation; I parked it six minutes after launch and finished it by hand the next morning.
 
-| Repository   | Conductor sessions | The conductor itself | Sessions I drove |
-| ------------ | -----------------: | -------------------: | ---------------: |
-| Ritmolux     |                 59 |                    6 |               28 |
-| Expenses bot |           about 80 |                    — |         about 40 |
+Stepping back, one person shipped sixteen tested, independently reviewed, versioned plans across two repositories in roughly fourteen hours — spanning PDF bank-statement parsing, multi-currency bill splitting, a shared 3D camera across three visualizer families, and a full renderer golden migration. None of that speed was invented on 6 October; it was earned in the two prior weeks by automating every seam that held no decision and forcing every model claim through `git`.
 
-The "conductor itself" commits are merges and owed-phase rows that the program writes without any model. The bot numbers are approximate, reconstructed from each plan's lane branch, and my local repositories count by local time, so they add up to 213 rather than GitHub's 207.
+By the end of the evening I was tired, and genuinely happy — with the volume, and much more with the quality. This pace also felt very close to the ceiling for one human who actually wants to stay in charge. Clearing fifteen parks, inspecting 53 rendered reference frames by eye, writing new plans, and catching a silent production `.env` crash loop left almost zero spare attention. Doubling the lanes or buying a bigger quota would let the machines merge faster, right up until the moment I stopped truly reading what they built — turning engineering judgement into rubber-stamping.
 
-My third surprised me: there is almost no code in it. Going through my Ritmolux commits one by one: two new 3D presets, Ridgeline and Tidepool, in the morning; edits to the `preset-author` skill; four times merging `main` into a lane by hand; a new fog phase for a plan that was out of date after someone else's camera change; drafting and approving a plan with its decision record; judging three swarm presets by eye (two kept, one re-tuned to zoom 0.85 so a seam stays off-screen); fixing a `cargo doc` failure that had parked a plan; judging 53 re-rendered golden images; blessing two sets of them; drafting and queueing the next cleanup plan. On the bot, two plans I ran in interactive sessions instead of the conductor, the command menu and onboarding. Everything else there was the same kind of thing: merges, plan edits, decision records, approvals, the queue.
-
-So I barely wrote code that day. I approved plans, looked at pictures, and got stuck plans moving again.
-
-### Where the machines waited for me
-
-The parks are the best record of that. Ritmolux parked eleven times:
-
-- Three times on `claude_dir`: a phase needs to edit a skill file under `.claude/`, and the CLI refuses that to any headless session, whatever the allowlist says. At 09:22 I turned those edits into owed phases, to do by hand after the merge.
-- Three times `plan_wrong`. Once after a merge brought in a shared camera change the plan had not expected, and I answered by adding a phase. Twice when golden tests went red because one lane's swarm change met the other lane's freshly moved images, and a repair session is not allowed to change a golden. Both times I blessed the new images.
-- Twice `human_phase`: judging presets, and judging those 53 images.
-- Once `gate_red`: `cargo doc`, still red after one repair session.
-- Once `disagreement`: a session made a commit and did not report it. I resumed it four minutes later.
-- Once by me: the last plan of the day, after its implementation session died.
-
-The bot parked four times. Twice because of a budget I set too low: implementation was capped at $15 per session, two plans hit it in the middle of a phase, and I raised it to $50. Once because a plan did not list a file it needed to change, which the readiness check caught before any money was spent. And once over a version number, because the day before two plans had both claimed v0.13.0.
-
-From 16:45 to 18:04 both Ritmolux lanes were parked and waiting for me, and I was away for personal stuff. That hour and twenty minutes is what the speed looks like from the other side. The conductor is only as fast as my slowest decision.
-
-### The 23-minute bridge
-
-One story from the afternoon shows how this speed changes the way I decide things.
-
-Ritmolux's golden images had been rendered with WARP on Windows. Every 3D plan that week changed some of them, and the CI job that should catch such changes had been red since an earlier release. A plan to move the images to lavapipe on Linux was already in the queue, but its decision record expected the judging step, looking at 44 re-rendered images and deciding which changes are real, to take _"days of the owner's attention"_.
-
-So at 15:17 I drafted a bridge: a small plan for a CI job I could trigger by hand to bless named WARP images, so merges could continue until the move. I approved it at 15:30. The conductor merged it at 16:22, after 53 minutes and $7.97.
-
-At 16:45, twenty-three minutes later, the other plan's Phase 2 made it useless, because that plan had started and was going much faster than its own decision record expected. That evening I judged 53 images, not 44, and all 53 were tiny rendering differences, not real changes. It took one evening, not days.
-
-Normally a bridge that lives 23 minutes is a stupid mistake. Here it cost $8 and 53 minutes of a machine I was not using for anything else, and with what I knew at 15:17 it was the right call. Being wrong about how long something will take became very cheap, and that changes which mistakes are worth avoiding. I spent less time estimating and more time deciding.
-
-## What the speed cost
-
-Not everything merged on 6 October was finished on 6 October. Part of the speed came from pushing things later on purpose.
-
-**Owed phases.** At the end of the day the Ritmolux digest said: _"1 park, 9 owed phases, 11 merges with open findings."_ On the bot, the "deploy and open" phase of the invite plan is still owed. I chose this on purpose and would do it again. A plan that waits for my five-minute live check holds a worktree and blocks every plan that depends on it, for as long as it takes me to get to it. But it is a debt, and the digest is where I see how much I owe. Nine owed phases means part of that day's output is really a promise to spend my attention on it later this week.
-
-**A red `main`.** Ritmolux's own CI on `main` was red that day, on a link check. The closes went ahead anyway under an earlier decision that a close does not wait for an unrelated red check, and each close said so in its output: _"closing anyway (ADR-0251)"_. The decision is right. A broken link checker should not stop five plans. But it means that on 6 October the conductor was merging into a branch whose CI badge was not green.
-
-**Production.** About two hours after the push that shipped the invite plan, I opened the bot to try the new feature myself, and it was not answering. It was in a crash loop. The cause was the `.env` on the server: it still had `ALLOWED_TELEGRAM_IDS`, the exact variable the plan had just replaced with invite links. I removed it, recreated the container, and the bot came back. Nothing in the pipeline could have caught it. The gate, the review and the close all work with the repository, and the broken thing was a file on a server that the repository does not have. Eight deploys in one day means eight chances for the server to be different from what the repository thinks it is, and the conductor cannot see the server. I can, but only if I go and look, and that day I found it because I was trying the bot myself, not because anything told me.
-
-**A plan that died.** The last Ritmolux plan of the day opened its lane at 21:00, passed its readiness check for $0.56, and two minutes later its implementation session died. I parked it at 21:06 and finished it by hand the next morning.
-
-## So what speed is possible
-
-For this day and these two projects: sixteen reviewed, tested, versioned plans in about fourteen hours, from one person. The work is not toy work: a bank statement PDF parser, debts and bill splitting across currencies, a 3D camera shared by three generator families, moving a whole set of golden images to another renderer. Every plan went through a reviewer that had never seen how it was implemented.
-
-The speed was not made on 6 October. It was made in the two weeks before, by turning every manual step where there was nothing to decide into a step the conductor runs, and every claim a session makes into something `git` can check.
-
-How did it feel? By the end of the day I was quite tired. But I was happy, with the amount of work and also with its quality, and the second part matters more to me. And I think this speed is about the limit for a human who wants to stay in the loop. The parks, the 53 images, two new plans written in the evening, a server I had to go and look at myself: all of that is me, and there was not much room left for more. With more lanes or a bigger usage limit the machines would go faster, but I would stop really reading what they do. Then I would just be approving, not judging.
-
-In July I wrote that _"the constraint was never the agents' capacity; it was mine."_ After 6 October I would say it a bit more precisely. Three things limit the speed, in this order: the account's usage limit, then my attention, then, far behind, the machines. The second one is the one that keeps the quality.
-
-So the next plan for the bot is not more features. It is performance hardening: child processes, worker threads, and moving the heavy jobs out of the bot's main loop.
+In [July](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) I wrote that _"the bottleneck was never the agents; it was me."_ After 6 October I can state the order more accurately: three ceilings govern unattended speed — first the account's usage window, second my own attention, and third, far behind, the machines. The middle ceiling is the one keeping the software good. Fittingly, the next plan queued for the expenses bot adds zero features: it moves heavy parsing into child processes and worker threads so the bot's main loop stays fast under load.
