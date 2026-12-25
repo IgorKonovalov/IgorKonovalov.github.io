@@ -16,11 +16,11 @@ import CaveCollapse from '../../../components/demos/CaveCollapse.astro';
 import MipRing from '../../../components/demos/MipRing.astro';
 import SpiderWalk from '../../../components/demos/SpiderWalk.astro';
 
-The voxel engine started on 16 October at 08:51, as an empty repository with a licence, a roadmap and a list of budgets. Today is 16 November, so it is one month old, and it is at version 0.56.
+> **Revised on 25 December 2026.**
 
-Until now this diary came every few days: [day one](/projects/2026/10/16/voxel_engine_day_one/), [days two to six](/projects/2026/10/21/voxel_engine_days_two_to_six/), [seven to twelve](/projects/2026/10/27/voxel_engine_days_seven_to_twelve/) and [thirteen to twenty-seven](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/). That pace made sense while every day changed the engine's shape. Now it changes less from day to day, so from here the posts come once a month, or earlier when something interesting arrives.
+The voxel engine started on 16 October as an empty repository with a licence, a roadmap and a list of budgets. Today is 16 November: it is one month old and at version 0.56, after [day one](/projects/2026/10/16/voxel_engine_day_one/), [days two to six](/projects/2026/10/21/voxel_engine_days_two_to_six/), [seven to twelve](/projects/2026/10/27/voxel_engine_days_seven_to_twelve/) and [thirteen to twenty-seven](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/).
 
-As before, agents write every line of the code, and I decide what gets built and check the result on the screen. That takes every evening and every weekend: at least three or four hours a day, sometimes up to ten. Every frame and timing below is from my laptop, an RTX 3080 Laptop GPU with a Ryzen 9, unless it says otherwise. The engine is built alongside a first game, and this post does not describe the game.
+Agents write the code, and I decide what gets built and check the result on the screen on evenings and weekends. The engine is built alongside a first game whose requirements set the 10 cm voxel scale, the level size and the edit results. Every frame and timing below is from my laptop, an RTX 3080 Laptop GPU with a Ryzen 9, unless noted otherwise.
 
 ## The first evening and today
 
@@ -30,7 +30,7 @@ A month later the cave has glowing amethyst and ore in it. Its light does not fl
 
 <Clip
   title="Day one and day thirty-two"
-  sub="Both are my screen recordings from the windowed build. Left: 16 October, 20:41. Right: 16 November, 16:41."
+  sub="Both are my screen recordings from the windowed build. Left: 16 October. Right: 16 November."
   columns={2}
   clips={[
     {
@@ -131,7 +131,7 @@ The slider walks through the month by the pictures from the earlier posts and to
   events={[
     {
       when: '16 Oct',
-      what: 'Empty repository at 08:51; a bounded world of bricks and chunks with digging at 15:20; a streamed world with coarse copies far away at 17:29',
+      what: 'Empty repository; a bounded world of bricks and chunks with digging; a streamed world with coarse copies far away',
       group: 0,
     },
     {
@@ -189,7 +189,7 @@ Everything in the engine stands on one idea: the ray walk. The world is made of 
 
 Walking voxel by voxel would be slow, because most of a cave is air. So the walk crosses empty space in big steps, and each step starts on the edge of a block of its size. A whole empty chunk is one step. Then a group of two by two by two empty bricks, then one empty brick, then empty blocks of 4 and 2 voxels inside a brick that has some rock in it. Only right next to the rock does the ray go one voxel at a time.
 
-The slice below does the same in two dimensions. Point at the cave and the rays turn. Click or drag to dig, and the big steps come back where the rock is gone. Untick the skipping to see the walk the slow way.
+The 2D slice below runs the same walk: where rock is dug out, the big steps return, and turning skipping off shows the voxel-by-voxel cost.
 
 <BrickMarch />
 
@@ -212,7 +212,7 @@ Every frame pays for the walk first, and it got cheaper twice. On day one the pr
 
 The cave has no edge. As the camera flies, chunks ahead are generated and chunks behind are dropped, so only the space around the camera exists at all. And not all of it at the same detail. Close to the camera every voxel is kept. Further out the engine keeps **mips**: coarser copies of a chunk, where one cell stands for 2, 4 or 8 voxels a side. A mip cell is solid if any voxel under it is solid, and it takes the most common material. From far away the difference is hard to see, and the ray steps over the coarse cells there, so it is cheaper too.
 
-In the engine full detail reaches 102 metres from the camera and the mips 154. The slice below is scaled down to fit the page. Move the pointer and the rings travel with the camera. Notice that a whole chunk changes level at once, and that far rock keeps its shape even in cells of 8 × 8. The counter shows how many cells the mips save.
+In the engine full detail reaches 102 metres from the camera and the mips 154. Each chunk switches detail level as a whole, and far rock keeps its silhouette even in cells of 8 × 8.
 
 <MipRing />
 
@@ -220,7 +220,7 @@ In the engine full detail reaches 102 metres from the camera and the mips 154. T
 
 The second foundation is the edit. An edit is a shape, like a sphere or a box, applied to the world, and it reports back exactly how many voxels of each material it removed. The math uses whole numbers only, so a server and a client that apply the same edits get the same world to the bit. That is also why the engine can keep a log of every edit and replay it: ten thousand digs of a one-metre radius replay in 279 ms.
 
-After an edit the engine checks whether any rock lost its connection to something that holds it, on a coarse grid, in 0.33 to 0.4 ms. Rock that lost it drops straight down as one piece, and in the engine it also crushes what it lands on. Below is the same in two dimensions, without the crushing. Dig, and the counter lists every material you removed and how many voxels fell. Then undercut the ceiling.
+After an edit the engine checks whether any rock lost its support, on a coarse grid, in 0.33 to 0.4 ms. Unsupported rock drops straight down as one piece and crushes what it lands on. The 2D slice below runs the same support check and material tally.
 
 <CaveCollapse />
 
@@ -228,7 +228,7 @@ After an edit the engine checks whether any rock lost its connection to somethin
 
 The [two weeks of light I described last time](/projects/2026/11/11/voxel_engine_days_thirteen_to_twenty_seven/) ended with light that is computed ahead and stored per chunk, so it does not change by a pixel while nothing moves.
 
-The worst leftover was black. Light for the far chunks was computed in a queue, and until the queue reached a chunk, the chunk stayed black. My own note from 11 November was _"after several seconds distant caves still black"_. Now such a chunk borrows the averaged light of the bigger block around it, and if there is none yet, of the block around that. The far caves are dim for a moment, never black.
+The worst leftover was black. Light for the far chunks was computed in a queue, and distant caves stayed black for several seconds until the queue reached them. Now such a chunk borrows the averaged light of the bigger block around it, and if there is none yet, of the block around that. The far caves are dim for a moment, never black.
 
 Then dynamic lights. The game can now hand the engine up to sixteen point or spot lights every frame. Each lit pixel computes each light in reach exactly, with one shadow ray: a ray toward the light that checks nothing blocks it. There is no randomness in it, so there is no noise and nothing to settle. The old light flickered exactly because it was estimated at random, so that was the whole reason for doing it this way. A moving light is computed exactly every frame, and the light that does not move stays stored. The headlamp is now simply light number zero, and each light in reach costs about 0.17 ms on the RTX.
 
@@ -255,7 +255,7 @@ Version 0.54 is the first release. It ships a tester build: a launcher window th
 
 ## Creatures
 
-Creatures started with one line from me on 10 November: _"we need a plan for voxel model entity ... with possibility of emissive light (gloving eyes for example) - we place model on a level"_. Six days later the first one walked.
+Work on creatures started on 10 November: voxel models placed on a level, able to carry emissive parts such as glowing eyes. Six days later the first one walked.
 
 A creature is a voxel model made of up to sixteen rigid parts, each at most 64 voxels on a side. Every part hangs from another, turns around its own pivot and has its own detail: one, two or four model voxels per world voxel. A creature is not written into the world grid; creatures live in a pool of their own on the GPU. First the world's walk finds the hit for a pixel. Then a second walk traces the creatures, never further than that hit. The shadow rays see creatures, so a creature throws a shadow.
 
@@ -294,9 +294,9 @@ The first creature is the **walker**: a torso, a head with two glowing eyes and 
 
 Sixteen walkers with their eye lights cost 1.8 to 2.2 ms on the RTX. On the integrated Radeon of the same laptop the same scene costs 15 to 23 ms, so a crowd there is not affordable yet.
 
-Two problems showed only on the screen. The first was grain. With the eye lights off, a walking crowd looked _"quite bad"_ in my window. A moving walker keeps uncovering pixels that the previous frames never saw, so there is nothing to average their noisy light with. A first fix halved it: the noise on screen, relative to the mean brightness, went from 10.6 to 5.5 percent. Filtering the freshly uncovered pixels harder barely moved it further and blurred fresh shadow edges, so I took another way. A walker that no listed light reaches is now lit by the stored light of the nearest wall or floor, with nothing random in it.
+Two problems showed only on the screen. The first was grain. With the eye lights off, a walking crowd was covered in visible noise. A moving walker keeps uncovering pixels that the previous frames never saw, so there is nothing to average their noisy light with. A first fix halved it: the noise on screen, relative to the mean brightness, went from 10.6 to 5.5 percent. Filtering the freshly uncovered pixels harder barely moved it further and blurred fresh shadow edges, so I took another way. A walker that no listed light reaches is now lit by the stored light of the nearest wall or floor, with nothing random in it.
 
-The second was a freeze. The first walker I placed stopped the app for about twelve seconds, long enough for the desktop to say "Application Not Responding". The graphics driver was compiling the creature shaders right then, on the first frame that drew one. I decided: _"its fine to wait for entities on startup when we have a loader in place"_. The loader is further below.
+The second was a freeze. The first walker I placed stopped the app for about twelve seconds, long enough for the desktop to say "Application Not Responding". The graphics driver was compiling the creature shaders right then, on the first frame that drew one, so shader compilation moved to startup behind a loading screen.
 
 ## Animation as text
 
@@ -314,11 +314,11 @@ The leg swings around the vertical axis from 50 to 68 degrees and back. While it
 
 The spider itself is drawn in text too. A `.voxtext` file is a stack of layers of characters, one character per voxel, `s` for shell, `a` for amethyst, `e` for ember, and a tool turns it into a `.vox`. The spider has fourteen parts (a body, an abdomen, eight legs, two palps and two fangs) and 32,455 voxels, of which the abdomen alone is 20,788. When I first saw it walk, I nearly fell off my chair: how cool it is, how much detail there is, and everything moves.
 
-The slice below plays that walk straight from the numbers in `spider.rig`, seen from above. The simulation samples a clip at whole ticks, and the screen blends between two ticks for every frame it draws. Slow it down and untick "between ticks" to see what the simulation sees.
+The simulation samples a clip at whole ticks, and the renderer blends between two adjacent ticks on every frame it draws.
 
 <SpiderWalk />
 
-The engine's viewer reloads the files on save: edit the text, save it, and the creature in the running window changes. I wrote down _"arrived instantenious"_, and about the motion between ticks _"smooth"_. A broken line keeps the old model and shows the error with its line number. MagicaVoxel, the usual editor for `.vox` files, still opens the same models. An agent also writes text as easily as code.
+The engine's viewer reloads the files on save: edit the text, save it, and the creature in the running window updates immediately, with smooth motion between ticks. A broken line keeps the old model and shows the error with its line number. MagicaVoxel, the usual editor for `.vox` files, still opens the same models. An agent also writes text as easily as code.
 
 The blend between ticks had one surprise. The first version took 15.12 ms for 64 creatures of 16 parts each, because it composed every part's pose from scratch for every point of every part, so the work grew with the square of the parts. Composing it once brought it to 0.50 ms. What is still missing is a crossfade between clips. When I switched the spider from walking to a head turn, it jumped.
 
@@ -363,13 +363,13 @@ The castle scene used to start with a blank window for about three seconds, and 
   ]}
 />
 
-A plain splash appears as soon as the GPU is ready, so the castle shows something after about a third of a second instead of one to three seconds. The price is that the big streamed scenes load 8 to 10 percent longer. I accepted that, because loading is not so bad when the user sees that something is changing. I follow the RAIL model of interfaces here: the point is not the speed, it is that the user is not bored and does not think something broke. Slices of 25 ms plus the frame between them mean at most about 40 frames a second while loading, and that is what I saw: _"a bit of a stutter yes, like fps in 30-40. bar is fine"_.
+A plain splash appears as soon as the GPU is ready, so the castle shows something after about a third of a second instead of one to three seconds. The price is that the big streamed scenes load 8 to 10 percent longer. I accepted that, because loading is not so bad when the user sees that something is changing. I follow the RAIL model of interfaces here: the point is not the speed, it is that the user is not bored and does not think something broke. Slices of 25 ms plus the frame between them cap loading at 30 to 40 frames a second: the cube stutters slightly, while the bar advances smoothly.
 
 ## The impression after a month
 
-I think the engine has come a long way. I had no special plan for what must be done by when; I go with the flow. While the light was broken it was hard. The worst moment of the month was when I saw the light flicker and lag, and that was awful. The best was when we solved it, and that filled me with hope and enthusiasm. Today is a very good day too: finally there is life in the caves.
+I think the engine has come a long way. I had no fixed schedule for what had to be done by when; I go with the flow. The worst moment of the month was watching the light flicker and lag — that was awful. The best was solving it, which filled me with hope and enthusiasm. Today is a very good day too: finally there is life in the caves.
 
-The biggest surprise of the month is still the limit of the agents: a task they cannot solve without me there. The work went fast wherever a test could check the result, and slowly wherever only a person looking at the screen could say whether the picture was right: the light for two weeks, and this week the grain on the walkers and the freeze.
+The biggest surprise of the month is still the limit of the agents: tasks they cannot solve without me there. Work went fast wherever a test could check the result, and slowly wherever only a person looking at the screen could tell whether the picture was right — two weeks on the light, and this week the grain on the walkers and the startup freeze.
 
 ## What is next
 

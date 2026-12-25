@@ -7,7 +7,7 @@ description: 'The agent-coding workflow I refined over one real project: externa
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-> **Revised on 8 December 2026.**
+> **Revised on 25 December 2026.**
 
 For five or six years my GitHub showed almost nothing outside paid work. The last personal things on this blog are from 2017: fractals, L-systems, small creative-coding pieces. Then a gap.
 
@@ -96,10 +96,10 @@ Fresh review has its own failure mode, and I hit it. Early close reviews came ba
 
 <Mermaid
   code={`
-flowchart LR
-  plan["architect: plan + ADRs"] -->|explicit go| impl["dev: implement every phase, one session, commit per phase"]
-  impl -->|final phase landed| rev["architect: fresh session, reads assertions, runs done-when"]
-  rev -->|close ceremony| done["plans/done/, ADRs accepted, index refresh, version bump"]
+flowchart TB
+  plan["architect: plan + ADRs"] -->|explicit go| impl["dev: implement phases,<br/>one commit per phase"]
+  impl -->|final phase landed| rev["architect (fresh session):<br/>reads assertions, checks done-when"]
+  rev -->|close ceremony| done["plans/done/, ADRs accepted,<br/>indexes + version updated"]
 `}
 />
 
@@ -184,5 +184,6 @@ Later posts in the series:
 - [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/): seven weeks into a voxel engine built by agents, how documents, settings and dormant code piled up, and why the factory needs a person in it.
 - [Moving from Claude Code to Antigravity](/projects/2026/12/18/moving_from_claude_to_antigravity/): leaving Claude Code, migrating a multi-project harness in two days, and the three traps that actually bit.
 - [First week on Antigravity](/projects/2026/12/23/first_week_on_antigravity/): one week of real numbers on turnaround and doc bloat, Svet jumping to v0.100, two other projects crossing milestones, and why I stay sceptical of vendor lock-in.
+- [Agents should never act on their own](/personal/2026/12/25/agents_should_never_act_on_their_own/): why probabilistic models belong locked inside deterministic code, and why the long game is local state and open weights.
 
 [Source (the project this workflow was refined on)](https://github.com/IgorKonovalov/market-analyzer)

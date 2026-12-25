@@ -27,7 +27,7 @@ const t =
         changed: 'пикселей изменилось за кадр',
         vpp: 'вокселей в пикселе',
         alt: 'Срез склона из вокселей со ступенями, над ним ряд пикселей и лучи к склону; под ним полоса пикселей и её история по кадрам. При мелких вокселях и джиттере история рябит, при хранимом свете — ровные вертикальные полосы.',
-        note: 'Двумерная модель того, что движок мерил в дальнем поле: доля пикселей, изменившихся больше чем на 4 из 255 за кадр при неподвижной камере. Нормаль грани даёт два значения яркости, ступень и подступёнок; нормаль градиента усредняет занятость соседних вокселей (в движке — 27 соседей) и даёт одно. Хранимый свет — среднее по ячейке в два вокселя, прочитанное по всем ячейкам под следом пикселя, как в ADR-0112. При одном вокселе на пиксель и больше дрожи нет ни в одном режиме.',
+        note: 'Двумерная модель того, что движок мерил в дальнем поле: доля пикселей, изменившихся больше чем на 4 из 255 за кадр при неподвижной камере. Нормаль грани даёт два значения яркости, ступень и подступёнок; нормаль градиента усредняет занятость соседних вокселей (в движке — 27 соседей) и даёт одно. Хранимый свет — среднее по ячейке в два вокселя, прочитанное по всем ячейкам под следом пикселя. При одном вокселе на пиксель и больше дрожи нет ни в одном режиме.',
       }
     : {
         title: 'Where the far shimmer comes from: voxels smaller than a pixel',
@@ -44,7 +44,7 @@ const t =
         changed: 'pixels changed this frame',
         vpp: 'voxels per pixel',
         alt: 'A slice of a stepped voxel slope with a row of pixels above it and rays down to the slope; under it a strip of pixels and its frame-by-frame history. With small voxels and jitter the history is noisy; with stored light it is steady vertical bands.',
-        note: 'A 2D model of what the engine measured in the far field: the share of pixels that change by more than 4 of 255 levels per frame with the camera still. The face normal gives two brightnesses, tread and riser; the gradient normal averages the occupancy of the neighbouring voxels (27 in the engine) and gives one. The stored light is a mean per column cell of two voxels, read over every cell under the pixel’s footprint, as in ADR-0112. At one voxel per pixel or larger nothing shimmers in any mode.',
+        note: 'A 2D model of what the engine measured in the far field: the share of pixels that change by more than 4 of 255 levels per frame with the camera still. The face normal gives two brightnesses, tread and riser; the gradient normal averages the occupancy of the neighbouring voxels (27 in the engine) and gives one. The stored light is a mean per column cell of two voxels, read over every cell under the pixel’s footprint. At one voxel per pixel or larger nothing shimmers in any mode.',
       };
 ---
 

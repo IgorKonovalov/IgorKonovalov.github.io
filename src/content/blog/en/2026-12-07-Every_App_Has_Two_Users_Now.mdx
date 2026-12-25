@@ -8,7 +8,9 @@ description: 'An agent is now the second user of almost every program, and progr
 
 import Mermaid from '../../../components/Mermaid.astro';
 
-Yesterday I wanted the windows on my desktop to have no borders between them. I wrote to the agent:
+> **Revised on 25 December 2026.**
+
+In early December I wanted the windows on my desktop to have no borders between them. I wrote to the agent:
 
 > can you make it so windows of new apps opened without this border between them? is there a setting?
 
@@ -16,21 +18,19 @@ It showed me the options, and I answered:
 
 > go fully solid
 
-The borders were gone. I didn't open any settings. On the Mac I use for work, the same change would be a trip through a dozen levels of menus, and for an agent some settings there are closed completely.
+The borders were gone without me opening any settings. On the Mac I use for work, the same change means digging through a dozen levels of menus, and some settings there are closed to an agent completely.
 
-A program now has two users: a person, and an agent working for that person. A program built for both gets changed in one sentence. A program built only for a person makes the agent click through it, if it lets the agent in at all. So every application, web or desktop, should be designed with a door for each.
-
-I came to this as a user of the Linux I moved to in September, and as the author of two projects built with agents. Linux first.
+Almost every program now has two users: a person and an agent acting on their behalf. When an app leaves room for both, a setting changes in one sentence; when it only expects a human with a mouse, the agent has to click through the screen — if it is let in at all. Web or desktop, software should be designed with a door for each user.
 
 ## Third time on Linux
 
-The first time was in 2016. I had an old ThinkPad — a T60, I think — where Windows had stopped working at all. Linux Mint went on it without any dancing with a tambourine, and on that laptop I learned to program: I read _Eloquent JavaScript_ chapter by chapter and wrote the first posts of this blog.
+The first time was in 2016 on an old ThinkPad — a T60, I think — where Windows had stopped booting. Linux Mint installed without a fight, and on that laptop I learned to program: I read _Eloquent JavaScript_ chapter by chapter and wrote the first posts of this blog.
 
-The second time was in the summer of 2022, on the laptop I still use, an ASUS ROG Zephyrus G15. It has two graphics chips: an AMD one built into the processor and an NVIDIA RTX 3080. I installed the latest Ubuntu, and out of the box it worked, but only on the built-in graphics: the RTX 3080 was riding along as a passenger. A friend who knows Linux very well sat with me for a week. We read endless forum threads and updated the drivers again and again, and in the end we turned the card on. After that it refused to sleep: it was awake day and night, eating the battery. That week it was the only one of us who never got tired. I honestly did not understand what we were doing. After a month I accepted that I would not get the graphics right, and I wanted to play Elden Ring — if I was going to die there, I wanted to do it on a proper graphics card. So I went back to Windows 10.
+The second time was in the summer of 2022 on the laptop I still use today, an ASUS ROG Zephyrus G15 with two graphics chips: an integrated AMD GPU in the processor and a discrete NVIDIA RTX 3080. I installed the latest Ubuntu and it worked out of the box, but only on the integrated graphics while the RTX 3080 rode along as a passenger. A friend who knows Linux inside out sat with me for a week. We read endless forum threads, updated drivers again and again, and finally switched the card on — after which it refused to sleep, running day and night and draining the battery. That week it was the only one of us who never got tired. I honestly did not understand what we were doing. After a month I accepted that I would not get hybrid graphics right, and I wanted to play Elden Ring — if I was going to die there, I wanted to do it on a proper graphics card. So I went back to Windows 10.
 
-I stayed on it for four years. It glitched all the time and pushed me to Windows 11 harder than any Linux fan ever pushed me to Linux. I didn't want it: it is too heavy. Then I saw the presentation of [Omarchy](https://omarchy.org/) on YouTube. Omarchy is a Linux by DHH, the creator of Ruby on Rails: Arch Linux with the Hyprland window manager, where windows tile instead of overlapping, all set up and ready, and since version 4 built around agents. By then I was working with agents every day, so I decided to try.
+I stayed on it for four years while it glitched and pushed me toward Windows 11 harder than any Linux fan ever pushed me toward Linux. Windows 11 felt too heavy, so I held off until I saw a presentation of [Omarchy](https://omarchy.org/) on YouTube. Omarchy is an Arch-based Linux setup by DHH, the creator of Ruby on Rails: Arch Linux with the Hyprland tiling window manager, preconfigured, and since version 4 built around coding agents. By autumn I was working with agents every day and decided to give Linux a third try.
 
-I installed it on 21 September. The NVIDIA driver came with the installer, without me and without the agent: that part of the 2022 problem was solved by time. The card that never slept was still there. I asked Claude Code to check the graphics, and first it found out how everything is wired:
+I installed it on 21 September. The NVIDIA driver came with the installer on its own — time had solved that half of the 2022 problem — while the card that never slept was still there. I asked Claude Code to check the graphics setup, and it started by mapping how the outputs are wired:
 
 <Mermaid
   code={`flowchart LR
@@ -40,80 +40,80 @@ I installed it on 21 September. The NVIDIA driver came with the installer, witho
     N -.->|"prime-run"| G["Games, heavy apps"]`}
 />
 
-The desktop has no reason to touch the NVIDIA card at all, but by default Hyprland opened both cards and kept it awake. The agent told it to use only the AMD card, found one more library that was still holding the NVIDIA card open, and set up `prime-run`, a wrapper that starts a game on the RTX 3080 when I want it. After a reboot the card was `suspended`. The price is that USB-C screens don't work now; I don't use them.
+The desktop itself has no reason to touch the NVIDIA chip, yet Hyprland opened both cards by default and kept the discrete GPU awake. The agent configured Hyprland to use only the AMD card, tracked down one more library still holding the NVIDIA device open, and set up `prime-run` to launch games on the RTX 3080 on demand. After a reboot the card sat in `suspended`. The trade-off is that external screens over USB-C no longer work, which doesn't matter to me because I never use them.
 
-What a friend and I couldn't do in a week of forums, the agent did in an evening, and it was clear right away that everything was fine. Commands with `sudo` I type myself and read every one, and sometimes I check it in a separate agent with no context. Every step went into a README with a way back.
+What my friend and I couldn't untangle in a week of forums took one evening with the agent, and I could see at every step what was changing. I type every `sudo` command myself after reading it, sometimes checking it first in a separate agent session with no shared context, and every change goes into a local README with a rollback step.
 
-Then came the bugs, and three of them needed real digging. After sleep, the lock screen ignored my typing until I clicked the password box: the agent added logging, found that the system removes the keyboard during sleep and the field never gets its focus back, and wrote a patch. The same bug was already reported upstream, and I posted the agent's comment with the logs from my machine; Omarchy 4.5 later fixed it its own way. The screen locked in the middle of videos: Omarchy 4 had replaced its idle service, and nobody was answering the browser's "please don't sleep" request anymore, so the agent wrote a small service that answers it. And after I replugged the charger, the processor stayed at 3.3 GHz until a full shutdown: the agent ruled out heat and the power profile, found that the kernel most likely keeps an old speed limit after the charger event, and wrote a rule that resets the CPU driver.
+Over the next weeks three bugs needed real digging. After waking from sleep, the lock screen ignored keystrokes until I clicked the password box: the agent added logging, found that sleep detaches the keyboard and leaves the input field unfocused on wake, and wrote a patch. The same bug was already open upstream, so I posted the agent's diagnosis and logs from my machine; Omarchy 4.5 later shipped its own fix. The screen also blanked in the middle of videos because Omarchy 4 had replaced its idle daemon and nothing was answering the browser's "please don't sleep" request anymore — the agent wrote a small service to answer it. And unplugging and replugging the charger left the processor stuck at 3.3 GHz until a full shutdown: the agent ruled out heat and power profiles, concluded the kernel was holding on to a stale speed limit, and added a udev rule to reset the CPU driver. That looked fixed when I published this post — though [ten days later](/projects/2026/12/18/moving_from_claude_to_antigravity/) it turned out to be a workaround for a race where `nvidia-powerd` cached the 3.30 GHz ceiling first.
 
-Bugs are half of it. The other half is that the system fits me exactly. After the Omarchy 4.5 update the bar widget that shows my agents' token limits got a new design, and I didn't like it. The agent wrote my own version in ten minutes, exactly the way I wanted. A resource monitor for the bar came the same way: processor, memory and graphics card load, details on click, and it never wakes the sleeping NVIDIA card just to read it. Any small utility here takes half an hour with an agent.
+Beyond fixing bugs, I could shape the desktop around how I work. When the Omarchy 4.5 update redesigned the bar widget showing my agents' token limits and I didn't like the new look, the agent wrote my own version in ten minutes. My resource monitor on the bar came together the same way: CPU, memory, and GPU load with details on click, careful never to wake the sleeping NVIDIA card just to read it. Any small utility here takes half an hour with an agent.
 
-My friend was no less smart than the agent. The difference is that this time the system could be read and changed.
+Ubuntu in 2022 was Linux too, and my friend was no less smart than the agent. What changed in 2026 was having an agent beside me that already knows Linux driver folklore, paired with a desktop like Omarchy where everything is plain-text configs, CLI tools, and skill files explaining how the system fits together.
 
 ## What a door for an agent is made of
 
-DHH says it in [a recent a16z interview](https://open.spotify.com/episode/5GfKOkiBze383MzTvdtxjh): everything that made Linux hard to use in the past — the terminal, the config files, the cryptic error messages — _"These are the three things agents love."_ In January 2025 Mathias Biilmann, the CEO of Netlify, named it [_agent experience_](https://biilmann.blog/articles/introducing-ax/): _"the holistic experience AI agents will have as the user of a product or platform."_ In June 2025 Andrej Karpathy said in [his talk at Y Combinator](https://www.youtube.com/watch?v=LCEmiRjPEtQ): _"Anytime your docs say 'click', this is bad."_
+DHH put it well in [an a16z interview](https://open.spotify.com/episode/5GfKOkiBze383MzTvdtxjh): everything that made Linux intimidating in the past — the terminal, the config files, the cryptic error messages — _"These are the three things agents love."_ In January 2025 Mathias Biilmann, the CEO of Netlify, called this [_agent experience_](https://biilmann.blog/articles/introducing-ax/): _"the holistic experience AI agents will have as the user of a product or platform."_ In June 2025 Andrej Karpathy summed it up in [his talk at Y Combinator](https://www.youtube.com/watch?v=LCEmiRjPEtQ): _"Anytime your docs say 'click', this is bad."_
 
-Here is what I think such a door is made of. Besides Omarchy, I'll show it on two of my own projects. Svet is a voxel engine in Rust that I've been building with a team of agents since October; I write about it in a [series of posts](/tags/voxel-engine/), the latest is [Svet goes outside](/projects/2026/11/28/voxel_engine_svet_goes_outside/). [market-analyzer](https://github.com/IgorKonovalov/market-analyzer) is a desktop app for market analysis that I drive by talking to an agent; I described it in [The viewer is a windshield, not a cockpit](/projects/2026/09/15/the_viewer_is_a_windshield_not_a_cockpit/).
+The same five traits show up in Omarchy and in two of my own projects: [Svet](/projects/2026/12/15/voxel_engine_svet_sees_a_kilometre/), a Rust voxel engine I have been building with agents since October ([full series](/tags/voxel-engine/)), and [market-analyzer](https://github.com/IgorKonovalov/market-analyzer), a desktop market-analysis app I drive by talking to an agent ([The viewer is a windshield, not a cockpit](/projects/2026/09/15/the_viewer_is_a_windshield_not_a_cockpit/)).
 
 ### The state lives in text
 
 The [Omarchy manual](https://omarchy.org/manual/dotfiles/) puts it in one sentence: _"Nearly everything about Omarchy is set in plain text files, and changing your setup means editing one of them."_
 
-In Svet a model's skeleton and its animations are small text files, and the engine has a rule that every new text format reports where an error is. A person or an agent writes them in any editor, and the viewer reloads them on change.
+In Svet, a model's skeleton and animations live in small text files, and every new text format in the engine is required to report where a parse error is. Either a person or an agent edits them in any editor, and the testbed window reloads them on change.
 
-The Mac is the opposite. Many settings live in `defaults` keys that Apple doesn't document; a [project that collects them](https://github.com/philiprein/macos-settings) finds them by comparing the settings before and after a click in the GUI. When macOS Sequoia started asking every month whether an app may still record the screen, people found a hidden key to stop it, and [Apple broke it in the next update](https://lapcatsoftware.com/articles/2024/8/10.html). DHH calls macOS his main counterexample and warns that Apple risks _"becoming the AOL of the agent era"_.
+macOS goes the other way. Many settings hide in undocumented `defaults` keys; a [project that catalogs them](https://github.com/philiprein/macos-settings) finds them by diffing system settings before and after a click in the GUI. When macOS Sequoia started asking every month whether an app may keep recording the screen, users found a hidden key to silence it, and [Apple broke it in the next update](https://lapcatsoftware.com/articles/2024/8/10.html). DHH uses macOS as his main counterexample and warns that Apple risks _"becoming the AOL of the agent era"_.
 
 ### The program describes itself
 
-`hyprctl descriptions` returns every setting of the window manager with its description, type, default and current value. And Omarchy ships [skills](https://agentskills.io) inside the system: folders of instructions for agents about how this desktop is put together. That's why the agent didn't guess on the first evening.
+`hyprctl descriptions` returns every window-manager setting with its description, type, default, and current value. Omarchy also ships [skills](https://agentskills.io) inside the OS: folders of instructions for agents explaining how the desktop is wired together. That is why the agent didn't have to guess on my first evening.
 
-Svet's window has a `--keys` flag that prints the whole tree of keys and menus as text, so an agent knows what a person can press without seeing the screen. In market-analyzer the reference of all tools and routes is generated from the running app, and a check fails if it drifts from the code.
+Svet's window has a `--keys` flag that prints the full tree of keys and menus as text, so an agent knows every control available to a person without seeing the screen. In market-analyzer, the reference for all tools and HTTP routes is generated from the running app, and an automated check fails if it drifts from the code.
 
 ### Answers and errors are for a machine too
 
-`hyprctl -j clients` returns all windows as JSON. A Svet run writes a report, `run.json`. When a simulation test fails, Svet writes two things: a readable line and a short list of steps for a person, a JSON line and a scenario file for an agent to rerun.
+`hyprctl -j clients` returns every open window as JSON. Svet emits machine-readable run reports and replayable failure artifacts alongside its human console output.
 
-Errors matter most: a person can guess from "something went wrong", an agent needs the file, the line and the reason. Svet's roadmap asks for exactly that.
+Errors matter most: a person can guess around "something went wrong", while an agent needs the file, the line, and the reason. Svet's roadmap requires structured diagnostics on every failure path.
 
 ### It works without a screen
 
-Karpathy's example was Vercel, which replaces every "click" in its docs with a `curl` command.
+Karpathy pointed to Vercel replacing every "click" in its docs with a `curl` command.
 
-Every Svet feature has a test that runs without a window, and a run without a window can save pictures of the frames it was asked for. In market-analyzer the agent works with the window closed, and closing the window never ends its session. For the web there is now WebMCP, a proposal that lets a page give an agent its own tools instead of buttons to press.
+Every Svet feature has a headless test and can render requested frames straight to disk. In market-analyzer, the agent works with the window closed, and closing the UI never ends its session. On the web, the WebMCP proposal follows the same idea by letting a page expose callable tools to an agent instead of buttons to press.
 
 ### Two doors, and neither is a copy of the other
 
-This is the main rule for me. In November I wrote it into Svet's roadmap:
+In November I wrote this goal into Svet's roadmap:
 
 > I want this engine be best in class, and with possibility to work with it for both pure human workflow, and agentic workflow as well
 
-The design record that grew from it says: _"Every layer is usable by a human alone and by an agent alone, and neither is a port of the other."_ One core, two doors:
+The architecture decision record that grew from it states: _"Every layer is usable by a human alone and by an agent alone, and neither is a port of the other."_ One core, two doors:
 
-| Task                | For a person                                          | For an agent                                                                  |
-| ------------------- | ----------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Look at the world   | A window where I fly around the world                 | A run without a window that saves pictures of the frames it was asked for     |
-| Know what happened  | The window shows every mode it is in                  | `run.json`, a report of the run                                               |
-| Find what's slow    | Tracy, a profiler that draws each frame on a timeline | A dump: the same data as a trace file and as a text list, slowest parts first |
-| Reproduce a failure | A readable line of text and a short list of steps     | A JSON line and a scenario file the agent reruns without a window             |
+| Task                | For a person                                 | For an agent                                                  |
+| ------------------- | -------------------------------------------- | ------------------------------------------------------------- |
+| Look at the world   | Interactive window to fly around the scene   | Headless run that saves requested frames as images            |
+| Know what happened  | On-screen HUD showing active modes and stats | `run.json` summary written on exit                            |
+| Find what's slow    | Tracy timeline profiler                      | Trace file dump plus a plain-text list sorted slowest-first   |
+| Reproduce a failure | Short readable error line and repro steps    | JSON line and deterministic scenario file for headless replay |
 
-The balance between the doors can differ. Omarchy is a desktop for a person, with a good door for an agent added. In Svet the doors are equal. In market-analyzer it's turned around: I drive it by talking to the agent, and the window only draws what the agent asked for. The core is the same for both:
+The balance between the two doors depends on the product. Omarchy is a human desktop first, with a clean door for an agent added. In Svet the doors carry equal weight. In market-analyzer it is the other way around: I drive the app by talking to the agent, and the window only draws what the agent asked for. Both sit on the same local service:
 
 <Mermaid
   code={`flowchart TB
     C["One local service:<br/>market data, indicators, backtests"]
-    C -->|"59 MCP tools"| A["Claude Code:<br/>I ask, the agent calls tools"]
-    C -->|"HTTP routes and an event stream"| V["The window:<br/>draws what the agent asked for"]`}
+    C -->|"59 MCP tools"| A["Coding agent (MCP client):<br/>I ask, the agent calls tools"]
+    C -->|"HTTP routes and SSE stream"| V["Desktop window:<br/>draws what the agent asked for"]`}
 />
 
 ### Some doors are only for the person
 
-A door for an agent is also a door for a mistake. An agent that can change anything can change the wrong thing, and an agent that reads web pages can be fooled by one: Simon Willison calls the mix of private data, untrusted content and a way to send data out [the lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/).
+A door for an agent is also a door for mistakes — or prompt injection. An agent that can change anything can change the wrong thing, and an agent reading web pages can be tricked by one: Simon Willison calls combining private data, untrusted content, and external communication [the lethal trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/).
 
-So some doors should stay closed to the agent. On my laptop `sudo` stays with me. In market-analyzer the agent's access key can be rotated only in the window, by a person, and nothing in the app places an order at all. Apple closes the camera and screen recording to scripts on purpose, and even company device management (MDM) can only deny that access. That I understand. The trouble is when everything else is closed too.
+So some doors should stay closed to the agent. On my laptop, `sudo` stays with me. In market-analyzer, the agent's access key can be rotated only by a person inside the desktop window, and nothing in the app places orders at all. Apple closes camera and screen-recording permissions to scripts on purpose, and even corporate device management (MDM) can only deny that access. That boundary makes sense; the trouble is locking down everything else alongside it.
 
 ## What I miss
 
-I miss good graphics programs, foobar2000 for music and a good image viewer. The fingerprint reader doesn't work: nobody wrote a driver for it. Hyprland took me a while to get used to, and now I find it more convenient than what I had before. Games run great through Steam, better than they did on Windows.
+I still miss good graphics editors, foobar2000 for music, and a fast image viewer. The fingerprint reader doesn't work because nobody wrote a Linux driver for it. Hyprland took me a while to get used to, though now I find tiling windows more convenient than overlapping ones, and games run great through Steam — smoother than they did on Windows 10.
 
-Four years ago I gave up on Linux because I didn't understand what was going on inside, and the person who understood couldn't sit next to me forever. Now an agent sits next to me all the time, and it never goes home. And the programs I write now have a door for it.
+Four years ago I gave up on Linux because I didn't understand what was going on inside, and the friend who did couldn't sit next to me forever. Now an agent is always at my desk — which is why every tool I build gets a door for it too.
