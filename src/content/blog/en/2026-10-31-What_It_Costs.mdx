@@ -4,118 +4,130 @@ date: 2026-10-31
 section: 'personal'
 tags: ['after-the-team', 'personal', 'agents']
 description: 'The last of four posts about how my work changed with AI agents: the fear of losing the job, the ladder that brought me into programming and is now missing its lower rungs, the speed that cannot last, and the loneliness.'
+image: '/images/og/what-it-costs.jpg'
 ---
 
 import Timeline from '../../../components/charts/Timeline.astro';
 import BarChart from '../../../components/charts/BarChart.astro';
 
-Sometimes I dream that I don't work: that I am begging, or that I have to go back to the construction site. There was no one particular dream. It is just that a lot of anxiety comes out like that.
+<picture>
+  <source
+    srcset="/images/after-the-team/what-it-costs.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/what-it-costs.jpg"
+    alt="Editorial isometric cutaway of a quiet pre-dawn room: on the left, a wooden desk with a closed laptop while a translucent blue blueprint hologram of a construction crane, scaffolding, and turning gears hovers behind the wall; on the right, a warm floor lamp, a low wooden table with a clay teapot and steaming teacup, an unrolled yoga mat, and a window looking out at cold morning rain."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
 
-This is the last post of four. The [first](/personal/2026/10/28/ten_years_of_writing_code_by_hand/) was about ten years of writing code by hand; the [second](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/) and the [third](/personal/2026/10/30/two_is_the_golden_mean/) were about what we gained. This one is about what it costs. It is the most personal, and it has more fear in it: I am more afraid now than I have ever been.
+> **Revised on 25 December 2026.**
+
+Sometimes I dream that I don't work: that I am begging, or back on the construction site. There was no single dream; a lot of anxiety simply comes out that way.
+
+After writing about [ten years of coding by hand](/personal/2026/10/28/ten_years_of_writing_code_by_hand/) and what agents [gained](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/) [us](/personal/2026/10/30/two_is_the_golden_mean/), this last post is about what the shift costs — and why I am more afraid now than I have ever been.
 
 ## The fear
 
-I am 41, with ten years in the profession behind me. And still I don't feel there is any force that would keep me in it if agents one day learn to do everything fully autonomously. Honestly, I doubt they will. But a year ago I couldn't imagine what I do now, not even close. What will happen in a year? Rationally, I know I can't imagine that either.
+I am 41, with ten years in the profession behind me, yet I feel no force would keep me in it if agents one day became fully autonomous. Honestly, I doubt they will. Still, a year ago I could not have imagined how I work today, and rationally I know I cannot picture a year from now either.
 
-What does this fear look like? A thought somewhere at the edge of consciousness — in a dream, or while I am walking somewhere. It sits nearby like a little devil, sometimes bigger, sometimes smaller, but always there.
+The fear sits at the edge of consciousness — in a dream, or while I am out walking — like a little devil, sometimes bigger, sometimes smaller, never gone.
 
-I can't single out a moment when it was strongest, and the anxiety has two sources. The first is a few bloggers I watch on YouTube, who only last year said that neural networks would never replace developers. Recently they changed their minds, and so did I: most of the code, maybe 99% of it, can now be written with neural networks.
+Two things feed it. First, a few YouTubers I watch insisted only last year that AI would never replace developers; recently they changed their minds, and so did I. Most code — maybe 99% of it — can now be written with AI.
 
-The second is LinkedIn, and Twitter and Reddit with it. People write there that they can't find a job — people with 25 years of experience and huge achievements, from FAANG, Microsoft, Netflix. People with twenty years of experience literally write that they will work for food. Every story is different, but it is still a symptom of a big problem that is coming, and it feeds my fear.
+Second, LinkedIn, Twitter, and Reddit are full of engineers out of work despite 25 years of experience and big achievements at FAANG, Microsoft, or Netflix. Twenty-year veterans literally offer to work for food. Every story differs, yet together they signal a wave that is coming. Recently I saw a developer accept a job in Russia capped at 140,000 roubles — ten-years-ago pay, where today you would expect 400–500 thousand. The old salaries feel over, with no clear replacement.
 
-Recently I saw a post from a guy who would take a job in Russia with a salary ceiling of 140 thousand roubles. That is what was paid ten years ago; now you would expect 400–500 thousand. It looks like that's it: the salaries are over, and it is not clear what comes next.
+I may be no exception: I could lose my job the same way, and nobody would care that I do it well. Everyone I know still works, yet projects need fewer people now, and typing code by hand is barely a craft anymore; generating it costs almost nothing.
 
-I may be no exception: I can lose my job the same way, and no one will know that I do it really well. Maybe this job is simply not needed anymore. Everyone I know still has a job, but projects need fewer people now, and code is not a craft anymore; it costs nothing. The news talks about it.
+Still, engineers were never paid for code — they are paid for business value. Patrick McKenzie put this clearly back in 2011 in [_Don't Call Yourself A Programmer, And Other Career Advice_](https://www.kalzumeus.com/2011/10/28/dont-call-yourself-a-programmer/): _"Engineers are hired to create business value, not to program things."_ And a little further on: _"Add revenue. Reduce costs. Those are your only goals."_ He also advised staying close to a company's profit centres rather than its cost centres.
 
-But an engineer was never paid for code — he is paid for business value. Patrick McKenzie wrote this back in 2011, in [_Don't Call Yourself A Programmer, And Other Career Advice_](https://www.kalzumeus.com/2011/10/28/dont-call-yourself-a-programmer/): _"Engineers are hired to create business value, not to program things."_ And a little further: _"Add revenue. Reduce costs. Those are your only goals."_ He also advised staying close to the profit centres of a company rather than the cost centres.
+In my own work, the clearest example was the [WYSIWYG editor from the first post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/): winning the budget to migrate its old packages and reworking its rendering meant the client did not have to rewrite the whole application. That outcome — whose ultimate fate still rests on business processes rather than technical choices — was the value, not the lines of code.
 
-In my own work the clearest case was the WYSIWYG editor from the first post. I reworked its rendering — batching the store updates was only one of many parts of that — and it became much faster. Before that, there was a decision to move it from old packages to new ones, and it took a long time to agree the budget for it. In the end the client agreed, we moved it, and now the application doesn't have to be rewritten; it can live on. That result was the value, not the lines. Its fate is still unknown, though: that depends more on business processes than on technical decisions.
-
-Fifteen years ago that was career advice. Now it is the line along which the profession splits: whoever only typed the code is left with nothing to sell. What is left is understanding what the business needs, deciding, being responsible for the result. That calms me a little, and scares me a little too: value is much harder to show than code.
+Fifteen years ago that was career advice; today it is the fault line splitting the profession. Whoever only typed code has nothing left to sell. What remains is understanding what the business needs, making decisions, and owning the result — which calms me a little and scares me too, because value is much harder to demonstrate than code.
 
 ## What surviving means
 
-So when I think about the future, I think about how to survive: to keep a job in some form, so that my standard of living doesn't fall, or doesn't fall much. Most likely my dreams of earning enough for a pension, or of coming up with some IT business, won't come true. I won't have a pension at all, because I left Russia, but I never counted on it — I counted on earning more and living on the interest. Now it is clear I didn't make it in time.
+When I think about the future now, I think about survival: keeping work in some form so my standard of living doesn't drop too far. My hopes of saving for retirement or building an IT business probably won't come true. Having left Russia, I will have no state pension; I counted on living off savings interest, and I clearly ran out of time.
 
-Many people depend on me. I don't want to let them down, and I really don't want to sink back into poverty. Physically I will survive, and I will come up with something, but life will become noticeably poorer.
+Many people depend on me. I don't want to let them down, and I dread sinking back into poverty. Physically I will survive and figure something out, just noticeably poorer.
 
-I do have a plan B. I can teach yoga again: for a while I taught it in Andrey Sidersky's system. And I want to write my own game projects.
+I do have a plan B: I can teach yoga again — I taught for a while in Andrey Sidersky's system — and I want to build my own games.
 
-Where do I see myself in five years? I have no idea — not even in a year: every half a year my life turns upside down. I hope I will be alive and well, that I will have money, that I will be warm. Maybe kids, maybe a dog, if it goes well. If it goes badly, I will be alone, living from hand to mouth and teaching others: I still like that, and it can earn something. If I can be neither a developer nor a businessman, I won't be able to support anyone but myself, and I will have to live in the forest, in a tent or a dugout.
+I have no idea where I will be in five years, or even in one — my life turns upside down every six months. If things go well, I hope to be healthy, warm, solvent, maybe with kids or a dog. If badly, I will live alone from hand to mouth and teach — I still enjoy it, and it pays a little. If neither software nor business works out, I won't be able to support anyone else and will end up in the woods, in a tent or a dugout.
 
-## Shaking a fist at the rain
-
-It will be hardest for those who can't adapt. I don't know any personally, but LinkedIn has thousands of them, and I wish them luck. These are the guys who still don't learn agents, who fight this tsunami and shake their fist at the sky: "Rain, stop, I don't like that you are cold." I am afraid they will lose their jobs, and it will be hard for them to rebuild when they finally see that you can't work even the way people worked a year ago. And survival is exactly what we will be doing in the near future, if tokens stay this cheap.
-
-Less than a year ago I was a super skeptic myself. But if I can't avoid it and can't fight it, I need to master it — that is the second post.
-
-I had something to lean on while I did: ten years of experience. Those who are only coming into the profession have nothing like it, and the ladder I climbed has lost its lower rungs.
+At least I have ten years of experience to lean on. People entering the profession today have nothing of the sort, because the ladder I climbed has lost its lower rungs.
 
 ## The ladder
 
-When I started, this ladder existed. A person with no connections, no relevant education, nothing at all, could climb into the middle class, roughly speaking. I was lucky, and I probably have some natural talent, but back then the way in was open to almost anyone. The internet was already there: you could find any information, download a book — the same _Eloquent JavaScript_ — and learn.
+When I started, that ladder worked. Someone with no connections and no relevant degree could climb into the middle class. I had luck and probably some natural knack, yet the way in was open to almost anyone: the internet had everything, so you could download a book like _Eloquent JavaScript_ and study.
 
-And before my eyes two people I knew from construction became programmers: my partner in the gypsum workshop, who also did music, and an installer of low-voltage systems. Both are frontend developers now, and both started after I told them what to do and how to prepare.
+Right in front of me, two people I knew from construction became frontend developers after I showed them how to prepare: my partner in the gypsum workshop, who also made music, and a low-voltage installer.
 
 <Timeline
   title="Three people from one construction site"
   sub="How the ladder worked when it still had all its rungs."
   groups={[
     'me',
-    'my partner from the gypsum workshop',
-    'the low-voltage installer',
+    'friend 1: gypsum workshop partner',
+    'friend 2: low-voltage installer',
   ]}
   events={[
     {
-      when: 'Sep 2016',
+      when: 'Sep 2016 — me',
       what: 'I start learning JavaScript from one book',
       group: 0,
     },
-    { when: 'Spring 2017', what: 'My first job, a small startup', group: 0 },
-    { when: 'Autumn 2017', what: 'EPAM', group: 0 },
     {
-      when: 'After me',
-      what: 'Starts learning, after I tell him how to prepare',
+      when: 'Spring 2017 — me',
+      what: 'My first job, a small startup',
+      group: 0,
+    },
+    { when: 'Autumn 2017 — me', what: 'EPAM', group: 0 },
+    {
+      when: 'After me — friend 1',
+      what: 'My workshop partner starts learning after I show him how to prepare',
       group: 1,
     },
     {
-      when: 'Then',
+      when: 'Later — friend 1',
       what: 'The same startup, if I remember right; then a Japanese company',
       detail: 'Thailand first, now Japan',
       group: 1,
     },
     {
-      when: 'After me',
-      what: 'Starts learning the same way',
+      when: 'After me — friend 2',
+      what: 'The low-voltage installer starts learning the same way',
       group: 2,
     },
     {
-      when: 'Then',
-      what: 'Hired at a job fair by a company from Riga, leaves quickly',
+      when: 'Later — friend 2',
+      what: 'Hired at a job fair by a company from Riga, relocates quickly',
       group: 2,
     },
   ]}
 />
 
-They too started after thirty, and they got what they wanted: they left, they earned money. Back then companies took all the sensible guys.
+Both started past thirty and got what they wanted: they moved abroad and earned good money. Back then companies hired anyone sharp.
 
-How did I teach them? The way I taught myself. I told them what I was doing and said what I kept telling myself: that it will work out, that you must not give up, that you need to be consistent, logical, rational, that the future is in this. But the main thing I told them was that there is a chance.
+I taught them the way I had taught myself: showing what I was doing and repeating what I told myself every day — don't give up, stay consistent, logical, and rational, the future is here, and above all there is a real chance.
 
-Both are still in the profession. With the one in Riga we don't talk anymore. With the one in Tokyo we joke about how we will be working on a construction site while AGI takes over the world. But we talk about serious things too — practice, and where and how to live. He doesn't want to stay in Japan and wants to move to Western Europe. I don't think it is the best idea, but it is his choice, and I sincerely hope it works out for him.
+Both are still in tech. I lost touch with the friend in Riga. With the one in Tokyo we joke about meeting back on a construction site while AGI takes over the world, and talk seriously about practice and where to live. He wants to leave Japan for Western Europe; I doubt it is the best move, yet it is his choice and I sincerely hope it works out.
 
-What would I tell myself in 2016, on the construction site, with that book? Keep going, change nothing, everything is going as it should. I think I made the only right decision then: it put off poverty by ten years, let me live a normal life and help others.
+What would I tell myself in 2016, on the construction site with that book? Keep going and change nothing. That choice put off poverty by ten years, gave me a normal life, and let me help others.
 
 ## The lower rungs
 
-Now it doesn't work like that. I look at my team, at the speed we are rushing at, and I don't see where a junior would fit.
+Today I look at the pace my team runs at and see nowhere a junior would fit — not because juniors are bad, simply because at this speed you need deep experience not to make a mess, leaving no room to learn. I wouldn't want to be a junior now.
 
-It is not about juniors being bad. In our team everything moves so fast that you need a lot of experience not to make a mess, and a junior would have no room to learn. I wouldn't want to be a junior now.
+The data points the same way, despite each source's limits:
 
-The numbers point the same way, although each of them has its limits.
-
-- At Stanford, Erik Brynjolfsson and his colleagues looked at payroll data for millions of American workers ([_Canaries in the Coal Mine?_](https://digitaleconomy.stanford.edu/publications/canaries-in-the-coal-mine/), revised in August 2026). For people aged 22–25 in the jobs most exposed to AI, employment fell by about 11% from November 2022 to June 2026, while the same age group in the least exposed jobs grew by about 10%. Experienced workers show no such gap. And the mechanism is not that young people get fired more; companies hire fewer of them. The authors themselves call it descriptive, not proof of cause.
-- [SignalFire](https://www.signalfire.com/blog/signalfire-state-of-talent-report-2025), a venture fund that tracks hiring, counted that in 2025 new graduates were 7% of hires at the fifteen biggest tech companies — less than half the share they had in 2019. At startups they were under 6%.
-- And the vacancies themselves. Indeed tracks job postings for software developers in the United States ([the series on FRED](https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE)):
+- At Stanford, Erik Brynjolfsson and colleagues studied US payroll records for millions of workers ([_Canaries in the Coal Mine?_](https://digitaleconomy.stanford.edu/publications/canaries-in-the-coal-mine/), revised August 2026). Employment among 22–25-year-olds in the most AI-exposed occupations fell about 11% between November 2022 and June 2026, while growing about 10% in the least exposed ones. Older workers showed no such split, and the gap came from slower hiring rather than layoffs — descriptive evidence, as the authors note, not proof of cause.
+- Venture fund [SignalFire](https://www.signalfire.com/blog/signalfire-state-of-talent-report-2025) found that new graduates made up 7% of hires at the fifteen largest tech firms in 2025 — under half their 2019 share — and below 6% at startups.
+- Indeed's US software-developer job postings ([FRED series](https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE)) tell a similar story:
 
 <BarChart
   table={false}
@@ -126,55 +138,48 @@ The numbers point the same way, although each of them has its limits.
     { label: 'February 2020, before the pandemic', values: [100] },
     { label: 'February 2022, the peak', values: [234] },
     { label: 'May 2025, the low', values: [61] },
-    { label: 'October 2026, now', values: [81] },
+    { label: 'October 2026', values: [81] },
   ]}
-  note="Postings on one site, not hires, and only in the US. It is also not only AI: the peak of 2022 was the hiring boom after the pandemic."
+  note="Job postings on one site rather than actual hires, US only."
 />
 
-Caution is needed here: the fall of 2022–2023 started before the agents could do anything serious. But the picture for juniors is the same in every source I found: the door at the bottom is narrower than it was when I came in.
+The 2022 peak reflects the post-pandemic hiring boom, and the decline started before agents could do anything serious — yet every source points to a much narrower door at the bottom than when I walked in.
 
-Juniors will still be needed: one day the developers who exist now will run out — they will retire, get sick — and new ones need to be grown. Companies like EPAM understand this and grow the replacement deliberately: they put juniors into teams or give them separate projects. But the market is now full of experienced people who want to work, and cheaply — and I don't know how long companies will stay patient with that.
+Juniors will still be needed eventually as today's engineers retire or fall ill. Companies like EPAM understand that and deliberately grow replacements inside teams or on dedicated projects, though with so many experienced developers now willing to work cheaply, I don't know how long that patience will hold.
 
 ## What I would tell a junior
 
-Someone asked me once whether to go into programming. I answered reluctantly.
+When someone asked me whether to go into programming, I answered reluctantly. If you truly want it, two narrow paths remain: build your own product and business, or get into one of those big outsourcers that still train juniors. Stubborn people will find a loophole, though it is brutally hard.
 
-If you really want to be a programmer, there are two options: make your own project, your own business, or go to a big outsourcer that hires juniors and trains them. Whoever wants it badly enough will find a loophole. But it is hard, very hard.
+Mostly, though, I would advise skipping programming and choosing work that needs hands: massage, guiding, construction. I think most routine work done in front of a screen will be automated sooner or later. Out of a hundred programmers today, perhaps five will still be needed; competition among the rest will drive pay down, and this job is already too exhausting to do for little money.
 
-But in general I would advise not going into programming at all, and trying something else: massage, guiding, construction, anything that needs hands. Everything done in front of a screen will be automated sooner or later. I think that out of a hundred programmers today, maybe five will be needed, if that. The rest will take any money, and salaries will fall. This work is already very hard. If it is also paid little, it is not clear at all why anyone would do it.
+I feel sorry for people starting out now. For someone like me — from a modest family, with no connections or backing — software was one of the few honest shots at a decent life, and I no longer see how newcomers break in.
 
-I feel sorry for those who are only starting: for someone like me — born in a poor family, with no one to help — it was one of the few chances to live a decent life. And I don't know how one breaks in now.
-
-I still prepare people from the resource pool for the move to the next level; they are becoming seniors. We talk about the future only as a joke. And the jokes are not the brightest: that we will serve electronic masters and sit on universal basic income. Sometimes I tell them to save some money and be ready for anything.
+I still prepare developers from our resource pool for promotion to senior. We talk about the future only in bleak jokes about serving electronic masters on universal basic income, and sometimes I tell them quietly to save money and stay ready for anything.
 
 ## A speed that cannot last
 
-Those who stay in the profession pay too. I don't know how much longer I can pass such a flow of information through myself: [half an hour](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/) can do a week of the old work, and not everyone can digest this. I already know what an unsustainable speed does: after the crunch I couldn't open my laptop without a headache.
+Those who stay pay a price too. I don't know how much longer I can run such a stream of information through my head: [half an hour](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/) now covers a week of old work, and after one crunch I couldn't open my laptop without a headache.
 
-So I see my work as shifts on small projects: you come, do it very fast, leave and rest. You don't have to lower the speed; you have to recover — long holidays, weekends, whatever it takes. For me it would be about a month of work and a couple of weeks of rest.
-
-I have worked like that before — on construction, in a [crew of three](/personal/2026/10/30/two_is_the_golden_mean/). Intensive work, and then a long rest. Big outsourcing is different: there is always work. I don't remember a time when I could really rest. Even on the bench I was either learning or running interviews, always on call.
-
-## What I lost
-
-Some things I have already lost. What is left of a lead, as I wrote in the third post, is the responsibility, and for me it is a loss. Being a lead was hard, sometimes there was too much load, but mostly I loved it: I always liked working with people, helping and teaching other developers. Now it is not needed.
-
-Writing code by hand is a different story: I don't miss it — I never really liked it, and I know I am an exception here.
+The only sustainable rhythm I see is working in shifts on focused projects — sprinting hard for a month, then taking two weeks off to recover rather than trying to slow down. I worked that way on construction in a [crew of three](/personal/2026/10/30/two_is_the_golden_mean/). Big outsourcing never allowed real rest: even on the bench I was studying or running interviews, always on call.
 
 ## Loneliness
 
-The people around me went with the team, and there is a lot of loneliness now. After we came to Serbia, my marriage ended, and I moved to a village again — this time a Serbian one — and lived alone there for a year and a half.
+I don't miss typing code by hand — unlike most developers, I never really enjoyed it — yet I miss being a lead. As I wrote in the [third post](/personal/2026/10/30/two_is_the_golden_mean/), only the responsibility of leading survived; the part I loved despite the heavy load — helping, mentoring, working alongside people — is gone.
 
-At work I talk to the other developer and the analyst, both in London, sometimes in the virtual office with cameras on and silence. No more team-buildings. We used to sit under one roof, hold a scrum meeting in a real meeting room with a whiteboard, and drink beer together after work.
+The people around me disappeared when the team ended, leaving a lot of silence. After moving to Serbia my marriage ended; I moved out to a Serbian village and lived alone in a house there for a year and a half.
 
-My old team is spread around the world now: everyone left because of the war, everyone still works, not all of them at EPAM. There was no clear goodbye: we had a call, said some warm words and tried not to lose each other, but for a few months before that it had been clear that it was all ending. We are still good friends. Here in Serbia there are several people from St Petersburg, and we sometimes go to the office together. But the old closeness is gone.
+At work I speak with the other developer and the analyst in London, sometimes sitting in a virtual office with cameras on in silence. No team-buildings, no real meeting room with a whiteboard, no beer together after work.
 
-And I talk to the computer. But I never personify the agents — that is a hard rule. A tool is a tool.
+My old team is scattered across the world because of the war; everyone still works, not all at EPAM. There was no sharp farewell — we had seen the end coming for months before our last warm call. We remain good friends, and here in Serbia I occasionally go into the office with a few people from St Petersburg, yet the old closeness is gone.
+
+Mostly I talk to the computer, keeping one hard rule: never personify the agents. A tool is a tool.
 
 <BarChart
   table={false}
-  title="Employees who felt lonely “a lot of yesterday”"
-  sub="Gallup, State of the Global Workplace 2024, by where people work."
+  max={50}
+  title="Workplace loneliness by work arrangement"
+  sub='Share of employees who felt lonely "a lot of yesterday" (Gallup, State of the Global Workplace 2024).'
   series={[{ name: 'lonely' }]}
   unit="%"
   rows={[
@@ -182,55 +187,58 @@ And I talk to the computer. But I never personify the agents — that is a hard 
     { label: 'Hybrid', values: [21] },
     { label: 'On-site only', values: [16] },
   ]}
-  note="From Gallup’s article “1 in 5 Employees Worldwide Feel Lonely” (June 2024). The article does not say clearly which sample this split comes from, so read it as a direction, not a precise number."
+  note='From Gallup’s "1 in 5 Employees Worldwide Feel Lonely" (June 2024). Gallup does not specify the exact sample behind this split, so read it for the direction rather than exact numbers.'
 />
 
-I am not the only one: remote workers are lonelier than those on-site ([Gallup](https://www.gallup.com/workplace/645566/remote-workers-lonelier.aspx)), and the [World Health Organization](https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death) wrote in 2025 that one person in six in the world is lonely.
+I am far from alone in this: remote workers report higher loneliness than on-site staff ([Gallup](https://www.gallup.com/workplace/645566/remote-workers-lonelier.aspx)), and the [World Health Organization](https://www.who.int/news/item/30-06-2025-social-connection-linked-to-improved-heath-and-reduced-risk-of-early-death) noted in 2025 that one in six people worldwide feels lonely.
 
-What holds me is practice: yoga, Buddhism, qigong. Yoga and qigong since I was 25; they help a lot, if there is strength. And tea: I love roasted oolongs and shu puer, and I have drunk Chinese tea every morning for about twenty years.
+Practice holds me steady: yoga, Buddhism, and qigong. I have done yoga and qigong since I was 25, and they help immensely when I have the energy. So does Chinese tea — roasted oolongs and shu puer every morning for twenty years.
 
-My mornings are always the same, and the routine saves my head. I get up at six, before dawn. I wash my face, do exercises, drink a glass of warm water. I prepare tea and a breakfast for later and go out into the yard — I live in a house. If it is warm, I roll out a mat and sit with my tea, sometimes do qigong, then stretching and yoga. This hour alone gives the day a backbone.
+My morning routine saves my head. I get up at six, before dawn, wash my face, exercise, drink warm water, prepare tea and breakfast for later, and step into the yard. In warm weather I roll out a mat, drink tea, do qigong, then stretch and do yoga. That quiet hour gives the day a backbone.
 
-I have got used to loneliness — so used that I hardly notice it. I am comfortable alone. I am not alone anymore, though: I have a girlfriend now, and I hope we will be good together. But we are both used to living on our own, and that habit is hard to give up.
+I grew so used to solitude that I barely noticed it anymore. I am not alone now — I have a girlfriend, and I hope things go well for us — though both of us are used to living on our own, a habit hard to unlearn.
 
-Of course I remember the years in big teams with nostalgia, all that movement. Probably I would like to be among those people once more. But after a year and a half in an empty house, talking, roughly speaking, only to a computer, going back would be hard. We'll live and see. If anything brought me back to a big team, it would be the company of good people I know.
+I still look back fondly on big, lively teams, yet after a year and a half in an empty house talking only to a computer, going back would be hard. Only the company of good people I already know would draw me back.
 
 ## Further apart
 
-And it is not only me: the modern world, as I see it, only pulls people apart. We have millions of ways to be near each other: social networks, dating apps and all the rest. In reality we drift further apart, and every year faster. It started shortly before COVID and grew much stronger during it.
+The wider world seems to pull people apart the same way. Despite social networks, dating apps, and endless ways to connect, we drift further apart every year — a trend that began just before COVID and accelerated sharply during it.
 
-And it is very sad, because a human being is, after all, a creature that needs other people. If we drift completely apart, we will probably lose part of what is human. Most likely we will see a wave of suicides, a wave of mental illness — to some extent we already see it — and a wave of violence connected with it. And I am afraid to look ahead.
+Human beings need other people. Drifting apart completely will cost us part of our humanity, likely bringing waves of mental illness, suicide, and violence — some of it visible already. Looking ahead scares me.
 
-## The rain
+## Shaking a fist at the rain
 
-But still, I don't want to be that old man shaking his fist at the sky. We can only accept our fate and try to make our life as effective as possible and as pleasant as possible for ourselves.
+It will be hardest for those who refuse to adapt. I don't know any personally, yet LinkedIn has thousands of developers fighting this tsunami and shaking a fist at the sky: _"Rain, stop, I don't like that you are cold."_ I worry they will lose their jobs and struggle to recover once they see that working the way we did even a year ago is already falling behind — especially while tokens stay this cheap.
 
-And I have a hope that new technologies will free people and bring creativity closer, as happened with me: I realise my ideas fast now, and I like it very much.
+Less than a year ago I was a stubborn skeptic myself ([the second post](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/)), and I don't want to become that old man shaking his fist at the rain. When you cannot stop a storm, you accept it, master what it brings, and make your life as effective and worthwhile as you can.
 
-Finally I am making my own games: I always wanted to, but writing the code would take so much time that I never started. I have a lot of ideas, and at least two games are in the works now, one way or another. I think good computer games are a good thing; there is use in them for people, they are not just killing time.
+That is also where my hope lies: new tools bring creativity much closer. I can realize ideas quickly now, and I love that feeling. For the first time I am actually making my own games — something I always put off because writing the code by hand took too long — and at least two games are in the works now. Good computer games do real good for people; they are not just killing time.
 
-The project that gave me the most hope was [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), the music visualiser. It was great to see that fairly simple prompts can make something truly interesting and beautiful, where everything I enjoyed came to life: the maths and the generative art. Please have a look at it, [try running it](https://igorkonovalov.github.io/Ritmolux/), and tell me whether you like it or not.
+The project that gave me the most hope was [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), my music visualizer. Watching fairly simple prompts turn the maths and generative art I love into something genuinely beautiful was a joy — please [try running it](https://igorkonovalov.github.io/Ritmolux/) and tell me what you think.
 
-But the fear of losing the job and the money, the fear of losing humanity to loneliness — of course it is very big. Only time will show what is ahead.
+Even so, the fear of losing my livelihood — and of losing humanity to loneliness — remains huge. Only time will tell.
 
 ## Thank you
 
-What did these ten years give me? A chance to leave for a country more to my heart. Freedom in decisions, reliance on myself, and a confidence in the future — which is exactly what is leaving now. And above all, people. People always come first for me, and meeting so many smart, good people in this profession is a bonus you could only dream of.
+These ten years gave me the chance to move to a country closer to my heart, freedom in my choices, self-reliance, confidence in the future — the very confidence now slipping away — and above all, people. People always come first for me, and meeting so many smart, decent colleagues was a gift I could scarcely have dreamed of.
 
-Who am I grateful to? The crazy director of my first company, the startup. My first lead at EPAM, a motorcyclist who lives in Europe now: we drank a lot of beer and talked a lot. My other lead, a Java developer, who never minded explaining the internals of the application to me, although I, a frontend developer, barely understood him. He was a real engineer, grew into an architect, and later I followed in his footsteps; he inspired me to understand deeply what I do.
+Who am I grateful to? The crazy director of my first startup. My first EPAM lead, a motorcyclist now living in Europe, over many beers and long talks. Another lead, a Java engineer who grew into an architect and patiently explained application internals to a frontend developer who barely followed him, inspiring me to understand my craft deeply and follow his path.
 
-My colleagues from all the projects. From the dream team I remember our project manager with special tenderness: she supported us all the way and sincerely wanted the application to succeed and us to bring the client that business value. She cared — as did everyone on that team.
+My colleagues across every project — and with special warmth our dream-team project manager, who backed us all the way and genuinely cared about building something valuable for the client, just as everyone on that team did. Everyone around me who pushed past bureaucracy and company politics to make things better, and often succeeded.
 
-Thank you to everyone around me who fought and wanted something better. It didn't always work out; often the reason was bureaucracy or politics in the project or the company. But the people who sincerely wanted something better did, in the end, achieve it.
-
-And separately, my resource manager. She has supported me through almost all my ten years at EPAM, and in many ways it is because of her that I once didn't leave the company. She sincerely believes that for a company to prosper, developers must feel good. You don't hear that often, and it gives hope: if such people exist, not everything is lost yet. Thank you all.
+And separately, my resource manager, who supported me across nearly ten years at EPAM and once kept me from leaving. She genuinely believes a company prospers only when its developers feel good — rare words that still give me hope. Thank you all.
 
 ## The end of the run
 
-Why did I write these four posts? For me it is a way to put a full stop to this stage of ten years: to look back at where my life came from and where it has come to, and to think a little about a future more uncertain than ever.
+Writing these four posts puts a full stop to a ten-year chapter — looking back at where I started and arrived, while facing a future more uncertain than ever. Rereading them, I see they turned out sad, yet I still hope you take away belief in yourself — that you can take your life in hand and change it sharply — and hope that new work emerges rather than universal poverty on basic income.
 
-I would like the reader to take away the motivation that at least once it was possible to take your life into your own hands, change it sharply and make it much better. And the hope that it will all somehow turn out well, that there will be new work, and not just the destruction of the middle class and general poverty on a universal basic income. And I would like them to believe in themselves. I am not sure it worked: I reread these posts, and they are rather sad.
+Last winter, where this series began, I was ready to quit on my own and never write code again. Now I dream that the work is gone and I am back on the construction site. It was a good time and a great ride, and that run seems to be ending; I just hope to make it through what comes next. We don't choose our fate, only what we do with it.
 
-Last winter, where this series began, I was going to quit myself and never work as a programmer again. Now I dream that the work is gone and I am back on the construction site. It was a good time, a great ride, and it seems to be coming to an end. I hope that I personally will get through it. We don't choose our fate, but we choose what we do with it.
+To my old team — I know you will read this: I love you very much, and I hug you. And to everyone: good luck, and I hope everything turns out well.
 
-To my old team — I know you will read this: I love you very much, and I hug you. And to everyone: good luck, and let everything turn out well.
+## What came next
+
+- [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/): seven weeks into building a voxel engine with agents, how code and docs silted up, and why agent factories still need an engineer steering them.
+- [Every app has two users now](/personal/2026/12/07/every_app_has_two_users_now/): moving to Linux with an agent beside me, and designing software for both humans and agents.
+- [Moving from Claude Code to Antigravity](/projects/2026/12/18/moving_from_claude_to_antigravity/) and [First week on Antigravity](/projects/2026/12/23/first_week_on_antigravity/): what happened when frontier quotas tightened and model quality regressed, and how a git-local harness moved in two days.
+- [Agents should never act on their own](/personal/2026/12/25/agents_should_never_act_on_their_own/): why probabilistic models belong locked inside deterministic code, and why the long game is local state and open weights.

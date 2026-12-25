@@ -4,32 +4,50 @@ date: 2026-10-30
 section: 'personal'
 tags: ['after-the-team', 'personal', 'agents']
 description: 'The third of four posts about how my work changed with AI agents: why an ordinary scrum team will not get this speed even with the same agents, what is left of the ceremonies, and why I think the future belongs to small crews.'
+image: '/images/og/two-is-the-golden-mean.jpg'
 ---
 
 import Timeline from '../../../components/charts/Timeline.astro';
 import BarChart from '../../../components/charts/BarChart.astro';
 
-Not long ago I met a friend, a former colleague from my dream team, from the time of the WYSIWYG editor. She works on another project now, also with agents; they don't write code by hand either. And she told me a story. There were four of them, and then management decided to hire three more developers, so there were seven. And after those three were hired, she said, their work became much slower than when they were four.
+<picture>
+  <source
+    srcset="/images/after-the-team/two-is-the-golden-mean.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/two-is-the-golden-mean.jpg"
+    alt="Editorial isometric illustration contrasting two team structures: on the left, seven wooden desks arranged in a circle tangled in knotted red telephone cords around a single tall podium topped by a giant wooden approval stamp on a stack of papers; on the right, two clean craftsman workbenches with mechanical helper arms connected by one straight glowing blue line, slotting finished modules onto a rising structure."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
 
-I asked what that looked like in practice. More meetings, and longer ones. Too much communication. Approvals. Every pull request waits for one person to approve it. People stepping on each other's toes. And a lot of planning — a lot. They don't really write that much code, she said. Mostly they sit in meetings and wait for each other. As far as I know, the team's delivery slowed down.
+> **Revised on 25 December 2026.**
 
-I see the same: when there are more people, the overhead on communication eats the velocity that could be there. In the [previous post](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/) two developers and an analyst did about half a year of work in a week and a half. This one is about why an ordinary scrum team won't get this speed even with the same agents. It is the most opinionated post of the series: there is a forecast here, and a forecast can be wrong. But it is what I think.
+Not long ago I met a friend from my old dream team, from the time of the WYSIWYG editor. She is on another project now, also with agents; they don't write code by hand either. There were four developers on her team, then management hired three more to make seven — and after that, she said, their work went noticeably slower than when they were four.
+
+I asked what that looked like in practice. More and longer meetings, too much communication, endless planning, people stepping on each other's toes, and every pull request waiting on one person to approve it. They don't really write that much code, she said — mostly they sit in meetings and wait for each other, and delivery slowed down.
+
+I see the same thing: add people, and communication overhead eats the velocity that could be there. In the [previous post](/personal/2026/10/29/half_a_year_of_work_in_a_week_and_a_half/), two developers and an analyst did about half a year of work in a week and a half. This post is about why an ordinary scrum team won't get that speed even with the same agents. It is the most opinionated post of the series: there is a forecast here, and a forecast can be wrong, though it is what I think.
 
 ## Where the time went
 
-Why do I think classic scrum no longer fits this kind of work? Because in reality we spent no more than 30–40% of our time writing code, and leads and seniors even less. A huge amount of time went into passing information between the members of the team.
+Why do I think classic scrum no longer fits this kind of work? Because in reality we spent no more than 30–40% of our time writing code, and leads and seniors even less. A huge share of the day went into passing information from one member of the team to another.
 
-My day as a lead from the [first post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/): four or five hours of meetings back to back, up to 70% of my time on calls and approvals. I didn't hate it — I liked talking to people. But the code was the smaller part of the job, and that was true for most of the people around me.
+My day as a lead from the [first post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/): four or five hours of meetings back to back, up to 70% of my time on calls and approvals. I didn't hate it — I liked talking to people. Still, code was the smaller part of the job for me and for most of the people around me.
 
-This is not only my experience. In [Atlassian's 2025 survey](https://www.atlassian.com/blog/developer/developer-experience-report-2025) of 3,500 developers, half said they lose ten or more hours a week to friction that has nothing to do with writing code, and 63% said their leaders don't understand their pain points.
+In [Atlassian's 2025 survey](https://www.atlassian.com/blog/developer/developer-experience-report-2025) of 3,500 developers, half said they lose ten or more hours a week to friction that has nothing to do with writing code, and 63% said their leaders don't understand their pain points.
 
-Agents make almost free exactly the smaller part — the code. The meetings, the approvals, the handovers and the waiting stay. If code was a third of your time, even infinitely fast code saves only that third; the big studies, which I will come back to, find twenty or thirty percent.
+Agents make the smaller part — the code — almost free. The meetings, approvals, handovers and waiting stay. If code was a third of your time, even infinitely fast coding saves at most that third.
 
-I don't see how meetings and ceremonies can be made fast enough to keep pace with the agents — especially if we also invite the agents to them.
+I don't see how meetings and ceremonies can be made fast enough to keep pace with agents — especially if we also invite the agents to them.
 
 ## The arithmetic of people
 
-My friend's story has simple arithmetic behind it, and it is not new. Every pair of people in a team is a channel through which information has to pass: something to agree, to explain, to wait for. With _n_ people there are _n_(_n_ − 1) / 2 such pairs. Fred Brooks wrote about this in 1975, in _The Mythical Man-Month_: adding people to a late project makes it later.
+Behind my friend's story is simple, old arithmetic. Every pair of people on a team is a channel through which information has to pass: something to agree on, explain, or wait for. With _n_ people there are _n_(_n_ − 1) / 2 such pairs. Fred Brooks wrote about this in 1975 in _The Mythical Man-Month_: adding people to a late project makes it later.
 
 <BarChart
   table={false}
@@ -46,19 +64,19 @@ My friend's story has simple arithmetic behind it, and it is not new. Every pair
   note="Arithmetic, not a measurement. Not every pair talks every day, but every pair can block the other."
 />
 
-From four to seven people is less than twice the people and more than three times the lines. The agents only make this arithmetic worse: each of the seven produces more changes that the other six have to know about, review, merge with their own, and talk about in a meeting. The faster the code is written, the more the communication costs relative to it.
+Going from four to seven people is less than twice the headcount and more than three times the lines. Agents only make that arithmetic worse: each of the seven produces more changes that the other six have to track, review, merge with their own, and talk about in a meeting. The faster code is written, the more communication costs next to it.
 
-When I look at our team, it is the opposite. Two people, one line. Everything I need to agree, I agree with one person. Everything he needs to know about my work, he can read in the summary that the agent wrote for the pull request.
+Our team is the opposite: two people, one line. Everything we need to agree on, I settle with one person. Everything he needs to know about my work, he reads in the summary the agent wrote for the pull request.
 
 ## Decisions that wait
 
-More than meetings, what slows a big team down is decisions. There were many cases when we waited to show a UX design demo to the customer, the design wasn't approved, and we had to redo it, and then get it approved again. Once I worked on a project where every change in the code had to go through the customer's architect. At one point that even meant screenshots by email. That project showed me what a slow approval loop costs, and I moved on soon after.
+More than meetings, what slows a big team down is decisions. Plenty of times we waited to show a UX design demo to the customer, didn't get approval, redid it, and queued for approval again. On one project I worked on, every code change had to clear the customer's architect — at one point even as screenshots by email. That project showed me what a slow approval loop costs, and I moved on soon after.
 
-In big bureaucratic machines a decision can stay for many months. I have seen such projects. And I think what gets lost there is one simple thing: it is easier to implement a product and implement it again later, if something goes wrong, than to approve it for months.
+In big bureaucratic machines a decision can sit for months; I have seen such projects. What gets lost there is one simple truth: it is easier to build a product and rebuild it if something goes wrong than to spend months approving it.
 
-With us, decisions look very different. The decision to move the backend from Java to TypeScript was one hour of talk. The decision to upgrade all the outdated packages and move from npm to pnpm as the package manager, I made myself, and only approved it through my colleague. The change was implemented within a couple of hours, tested with e2e tests, and would have been just as easy to roll back. When a rollback is cheap, planning far ahead becomes unnecessary.
+With us, decisions look very different. Moving the backend from Java to TypeScript took one hour of talk. Upgrading all the outdated packages and switching from npm to pnpm was a call I made myself and sanity-checked with my colleague. It was done and covered by e2e tests within a couple of hours, and rolling it back would have been just as easy. When rollback is cheap, planning far ahead becomes unnecessary.
 
-Another example. The other developer made a dashboard with search facets. The customer didn't like it. I redid it from the feedback within an hour, end to end, and it was already on the dev stand for the customer and everyone else to see. In the past such work would take at least two weeks; now it was an hour, with no friction at all.
+Another example: the other developer built a dashboard with search facets, and the customer didn't like it. I rebuilt it from the feedback within an hour, end to end, and put it straight onto the dev stand for the customer and everyone else to see — work that used to take at least two weeks.
 
 <Timeline
   title="Changing a dashboard after the customer’s feedback"
@@ -84,18 +102,19 @@ Another example. The other developer made a dashboard with search facets. The cu
   ]}
 />
 
-When a change costs an hour, you don't need to approve it before you make it. You make it, show it, and if it is wrong you make it again. Approval was a way to protect expensive work from being wasted. The work is not expensive anymore, but the approval is still there, and now it is the most expensive part.
+When a change costs an hour, you don't need to approve it beforehand: you build it, show it, and rebuild it if it misses. Approval existed to protect expensive work from being wasted. Now the work is cheap, and the approval is the most expensive part.
 
 ## What the research measures
 
-So far this is my experience and one story from someone else. The measurements in big companies say the same thing.
+Measurements inside large companies show the same ceiling.
 
 <BarChart
   table={false}
   title="How much faster with AI"
-  sub="What the studies measured, and my estimate for our team."
+  sub="What controlled studies and industry reports measured (upper ends of ranges)."
   series={[{ name: 'faster' }]}
   unit="%"
+  max={40}
   rows={[
     { label: 'Bain 2025: typical companies (10–15%)', values: [15] },
     { label: 'Google, 96 engineers: time on a task', values: [21] },
@@ -104,38 +123,34 @@ So far this is my experience and one story from someone else. The measurements i
       values: [26],
     },
     { label: 'Bain 2025: with the whole process redesigned', values: [30] },
-    {
-      label: 'Our team: my rough estimate, not in production yet (×17)',
-      values: [1600],
-    },
   ]}
-  note="Upper ends of the ranges. METR’s −19% is not on the chart because it is below zero; it is in the list below. The studies are controlled measurements on many developers. The last bar is not: it is one team, one week and a half, and my own guess of how long the old way would take — read it as a claim, not a result. Sources are linked in the text."
+  note="METR’s −19% is below zero and appears in the list below."
 />
 
 - [Google, 2024](https://arxiv.org/abs/2410.12944): a randomised experiment with 96 engineers; with AI they finished a task about 21% faster.
-- [Cui and colleagues, 2025](https://papers.ssrn.com/abstract=4945566): the experiments with almost five thousand developers from the previous post, 26% more completed tasks. This was code completion, the tools of the previous generation, not agents.
-- [METR, 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/): sixteen experienced open-source developers were 19% _slower_ with AI — and believed afterwards that they had been 20% faster. In a [rerun at the end of 2025](https://metr.org/blog/2026-02-24-uplift-update/) the picture changed toward a speed-up, but METR itself says the data is unreliable and the speed-up is likely underestimated: developers refused to work without AI, and the parallel agents broke the time logging.
-- [Bain, 2025](https://www.bain.com/insights/from-pilots-to-payoff-generative-ai-in-software-development-technology-report-2025/): typical companies get 10–15%. Writing code and testing are only 25–35% of the way from an idea to a launch. Companies that redesign the whole process get 25–30%.
+- [Cui and colleagues, 2025](https://papers.ssrn.com/abstract=4945566): the experiments across nearly five thousand developers from the previous post showed 26% more completed tasks — using code completion, the previous generation of tools rather than agents.
+- [METR, 2025](https://metr.org/blog/2025-07-10-early-2025-ai-experienced-os-dev-study/): sixteen experienced open-source developers were 19% _slower_ with AI, yet believed afterwards they had been 20% faster. In a [rerun at the end of 2025](https://metr.org/blog/2026-02-24-uplift-update/) the result shifted toward a speed-up, though METR notes the new data is unreliable and likely underestimates the gain: developers refused to work without AI, and parallel agents broke the time logging.
+- [Bain, 2025](https://www.bain.com/insights/from-pilots-to-payoff-generative-ai-in-software-development-technology-report-2025/): typical companies see 10–15%. Writing code and testing account for only 25–35% of the path from idea to launch; companies that redesign the whole process reach 25–30%.
 
-Bain's 25–35% is almost my 30–40%, only counted from the outside: that third is the only part you can speed up, and everything else is the process.
+Bain's 25–35% matches my 30–40% counted from the outside: that third is the only part coding tools can speed up, and everything else is the process.
 
-And then there is what happens when you speed up only the code. [Faros](https://www.faros.ai/blog/ai-software-engineering) looked at more than ten thousand developers: with AI, 98% more pull requests were merged — and review time grew by 91%, pull requests became 154% bigger, and at the level of the company there was no significant effect on throughput or quality. That is the single approver from my friend's story, measured on ten thousand people.
+[Faros](https://www.faros.ai/blog/ai-software-engineering) measured what happens when you speed up only the code across more than ten thousand developers: 98% more pull requests were merged, yet pull requests grew 154% larger, review time rose 91%, and company-wide throughput and quality barely moved. That is my friend's single approver, measured on ten thousand people.
 
-The sentence I like most is from the [DORA 2025 report](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report): _"AI doesn't fix a team; it amplifies what's already there."_ A team that spends two thirds of its time in meetings gets agents and spends two thirds of its time in meetings. A team that can just take and do things gets agents and does them ten times faster.
+The sentence I like most comes from the [DORA 2025 report](https://cloud.google.com/blog/products/ai-machine-learning/announcing-the-2025-dora-report): _"AI doesn't fix a team; it amplifies what's already there."_ A team that spends two thirds of its time in meetings gets agents and still spends two thirds of its time in meetings; a team that can just take and do things does them ten times faster. Against those 15–30% corporate numbers, my rough estimate for our rewrite is ×17.
 
 ## My own number
 
-Nobody has measured my own number: it is my estimate of what an old team would need for the same work, divided by a week and a half. There is no controlled study of small teams with agents — only claims from investors: Y Combinator said in March 2025 that for a quarter of its winter batch, 95% of the code was written by AI. So the last bar on the chart is not science. It is what I see with my own eyes.
+Nobody has measured my number: it is my estimate of what an old team would need for the same work, divided by a week and a half. Controlled studies of tiny teams with agents don't exist yet — only claims from investors, like Y Combinator saying in March 2025 that a quarter of its winter batch had 95% of its code written by AI. So ×17 is a claim, not science: it is what I see with my own eyes.
 
-And there are reasons not to trust it. The METR study showed that developers overestimate their own speed-up, and I am a developer too. None of this code is in production yet; we are waiting for access. It is one week and a half on one project, and it is a legacy rewrite: the old application already tells us the right answer, and we compare the result byte for byte. New features with unclear requirements will not go this fast, so read seventeen as what a rewrite gives, not as a promise for every project. But even if I am wrong several times over, it is far more than thirty percent.
+There are good reasons to distrust it. METR showed that developers overestimate their own speed-up, and I am a developer too. The code isn't in production yet, and this was a week and a half on a legacy rewrite where the old application already defines the right answer byte for byte. New features with unclear requirements won't move this fast, so read seventeen as what a rewrite gives rather than a promise for every project. Still, even if I am wrong several times over, it is far beyond thirty percent.
 
-To check myself, I took two pet projects, where git keeps the real days, and estimated how long a senior would need to build them by hand.
+To check myself, I took two pet projects where git records the actual working days and estimated how long a senior would need to build them by hand.
 
-The first is a Telegram bot for personal expenses, the one we use at home every day. You type a short line, an amount and a word, and it records the expense; it reads Serbian and Montenegrin fiscal receipts from a QR code, bank SMS and PDF statements, converts currencies at the central bank rate of the day, keeps budgets, recurring expenses, debts and shared ledgers for group chats, and draws charts in a Telegram Mini App. With agents it took 13 days of work in about two weeks, in three bursts, from the end of September to the middle of October. By hand, broken down feature by feature, with the tests and the decision records it has, I estimate it at 80–90 working days, about four months. That is about six to seven times.
+The first is a Telegram bot for personal expenses that we use at home every day. You send a short line — an amount and a word — and it logs the expense; it also reads Serbian and Montenegrin fiscal receipts from QR codes, bank SMS and PDF statements, converts currencies at the day's central bank rate, tracks budgets, recurring expenses, debts and shared ledgers for group chats, and renders charts in a Telegram Mini App. With agents it took 13 days of work across roughly two weeks, in three bursts from late September to mid-October. Broken down feature by feature, with its tests and decision records, I estimate 80–90 working days by hand — about four months, or six to seven times longer.
 
-The second is the voxel engine, only the engine. With agents it took nine days, from the 16th to the 28th of October. By hand, more than a year — and that is for someone who knows Rust well; for me it would be longer. That is twenty-five times or more.
+The second is the voxel engine, only the engine. With agents it took nine days, from 16 to 28 October. By hand it would take over a year even for someone fluent in Rust, and longer for me — twenty-five times or more.
 
-It looks strange: the bot is much simpler, and it took more days. But the days are not the same: on the bot I spent much less than a full day each time, and the engine already ran with full orchestration, so a day of work on it was a different kind of day.
+At first glance the numbers look backwards: the simpler bot took more days. Those days were very different, though — on the bot I put in much less than a full day at a time, whereas the engine ran under full orchestration.
 
 <BarChart
   table={false}
@@ -146,122 +161,121 @@ It looks strange: the bot is much simpler, and it took more days. But the days a
     { label: 'Expenses bot', values: [80, 13] },
     { label: 'Voxel engine (the engine only)', values: [250, 9] },
   ]}
-  note="The low ends of my estimates: 80–90 days for the bot, more than a year (about 250 working days) for the engine, for someone who knows Rust well. A day with agents is not always a full working day."
+  note="Conservative lower bounds for the manual estimates; an agent day is not always a full workday."
 />
 
-An ordinary product comes out six or seven times faster, a hard one twenty-five, and the rewrite at work, at seventeen, sits between them. All of it with a team of one or two people.
+An ordinary product comes out six or seven times faster, a hard one twenty-five, and our rewrite at work, at seventeen, sits right between them — all with a team of one or two people.
 
 ## No silver bullet
 
-Why do the studies find thirty percent, and we see an order of magnitude? The answer is Brooks again. In 1986 he wrote [_No Silver Bullet_](https://en.wikipedia.org/wiki/No_Silver_Bullet): _"There is no single development, in either technology or management technique, which by itself promises even one order-of-magnitude improvement within a decade in productivity, in reliability, in simplicity."_ He split the difficulty of software into two parts. The accidental part comes from our tools: typing the code, the languages, the machines. The essential part is in the problem itself: understanding what to build, the specification, the design, agreeing about it.
+Why do the studies find thirty percent while we see an order of magnitude? The answer is Brooks again. In 1986 he wrote [_No Silver Bullet_](https://en.wikipedia.org/wiki/No_Silver_Bullet): _"There is no single development, in either technology or management technique, which by itself promises even one order-of-magnitude improvement within a decade in productivity, in reliability, in simplicity."_ He split software difficulty into two parts: the accidental part that comes from our tools — typing code, languages, machines — and the essential part inside the problem itself: deciding what to build, specifying, designing, and agreeing on it.
 
-Agents are not the silver bullet either. They removed a big piece of the accidental part — writing code by hand. The essential part stayed, and in a big team a large share of it is people agreeing with each other. That is why a scrum team with agents gets its thirty percent. The order of magnitude I see came from two developments at once — in Brooks's terms, a technology and a management technique: the agents and a team of two with complete freedom. Neither of them alone would do it.
+Agents are not a silver bullet either. They removed a huge piece of the accidental work — writing code by hand — while the essential part stayed, and in a big team a large share of it is people agreeing with each other. That is why a scrum team with agents gets its thirty percent. The order of magnitude I see came from two developments at once — in Brooks's terms, a technology and a management technique: agents plus a team of two with complete freedom. Neither would do it alone.
 
 ## Why our team is the exception
 
-Any team can be given agents; the second development is harder. We are two developers, both full-stack, and both understand what they are doing. We don't step on each other's toes, we want to work fast, and we decide ourselves how to do the work. If any of these things were missing, it wouldn't work. If we had eight people now and scrum, we couldn't do anything even close to what we do.
+Any team can be given agents; the second half is harder. We are two full-stack developers who both understand what we are doing. We don't step on each other's toes, we want to move fast, and we decide for ourselves how to work. Take any one of those away and it wouldn't hold; put eight of us in classic scrum and we wouldn't come close.
 
-Where does the freedom come from? The client judges us by a working product, not by how we organise ourselves, and EPAM lets us choose how we work. I would say this is a rare case.
+Where does that freedom come from? The client judges us by a working product rather than how we organise ourselves, and EPAM lets us choose how we work. I would call that a rare case.
 
-That is when a small team of developers who know what they are doing and want to do it well can move not 20–30% faster, but ten times, a hundred times faster than without agents. But it needs a different approach to management and a very high level of trust in the team.
+That is when a small team of capable, motivated developers can move not 20–30% faster, but an order of magnitude faster than without agents. It takes a different approach to management and very high trust in the team.
 
-A harder question: would my dream team, the people I loved working with, get there with today's agents and our old scrum? I don't think so. Only if it were divided. We were too big, with too much communication overhead.
+A harder question: would my dream team — the people I loved working with — get there with today's agents and our old scrum? I don't think so, unless we split up. We were simply too big, with too much communication overhead.
 
 ## Two is the golden mean
 
-Why two and not one? Two are needed to check each other: the other developer has a different context, and several times, from the summary or the agent's review, he saw that something was wrong. Just today he caught that, under some circumstances, our login page was inaccessible for users who were not logged in — something I was not aware of. One developer with agents has no one to do that.
+Why two and not one? Two are needed to check each other: the other developer carries a different context, and several times he has spotted something off from a pull-request summary or an agent's review. Just today he caught that, under certain conditions, our login page was inaccessible to logged-out users — something I had missed completely. A solo developer with agents has nobody to catch that.
 
-Three is already a lot, and more than three, for this kind of work, I don't see a need for. Two is the golden mean, a magic number.
+Three is already a lot, and beyond three I see no need for this kind of work. Two is the golden mean, a magic number.
 
 ## What is left of the lead
 
-I was a lead for five years and I loved it. One function of it is left — answering for decisions: when a decision is spread over several people, no one is responsible. The lead is the one who is asked. All the other functions of a lead — coordination and the rest — move into the background: there is no one to manage, the people are two, and the rest are agents.
+I was a lead for five years and loved it. One function of the role remains — answering for decisions: when a decision is spread across several people, nobody owns it, and the lead is the one who answers. Coordination and the rest fade into the background because there is nobody to manage: there are only two of us, and the rest are agents.
 
-We have no formal lead, but the decisions are split. The other developer owns what we build for the customer and how it looks; I own the technical side: the harness, the quality, the tests. For each kind of decision there is one person.
+We have no formal lead, yet ownership is split cleanly. The other developer owns what we build for the customer and how it looks; I own the technical side — the harness, quality, and tests. Every kind of decision has one owner.
 
 ## What is left of scrum
 
-What is left of the ceremonies is high-level planning: what layer of work is ahead — rewriting the legacy on a new stack, say. We estimate only very roughly, if at all: almost anything can be done. The work goes faster than we imagine, and even we don't really understand how fast we are moving. We are still adjusting: in the past we underestimated our work, now we overestimate it.
+Of the old ceremonies, only high-level planning and retros really remain; the rest collapsed into the daily flow below. We barely estimate anymore because even we haven't adjusted to our own pace: we used to underestimate tasks, and now we consistently overestimate them. Detailed upfront plans wouldn't hold anyway — we grow the system like the bonsai from the previous post, where the next step becomes visible only after the previous one is done.
 
-And we grow the bonsai from the previous post: the next step becomes visible only after the previous one is done, so a detailed plan is impossible.
-
-Sprints are not needed either: we do the work until it is ready, show a demo to the customer, then hold a retro. Our retro is more a little party where we talk about everything than a formal meeting, but I like retros and think they are needed: problems have to be said out loud so they can be solved.
-
-Dailies are probably not needed: ad hoc messages and the Trello board replace the dailies quite well. Sometimes we had dailies and sometimes we didn't. Sometimes it was just a virtual office, and that suits me fine.
+Day to day, Trello, ad hoc messages, and an occasional open virtual office suit me fine without stand-ups. The ceremony I won't give up is the retro: ours is more a little party where we talk about everything than a formal meeting, and I like retros because problems have to be said out loud to get solved.
 
 <Timeline
-  title="A two-week sprint, before"
-  sub="The ceremonies of my old scrum teams."
+  title="Ceremonies: a two-week sprint vs. how we work now"
+  sub="What disappeared, what was replaced, and what stayed."
+  groups={['before: two-week sprint', 'now: no sprints']}
   events={[
     {
       when: 'Before it',
       what: 'Refinement: splitting epics into features and tasks',
+      group: 0,
     },
-    { when: 'Day 1', what: 'Sprint planning, estimates in story points' },
-    { when: 'Every day', what: 'The daily' },
-    { when: 'Every day', what: 'Code review, demos to the testers, approvals' },
-    { when: 'Mid-sprint', what: 'Urgent tasks land and break the plan' },
-    { when: 'Day 10', what: 'The demo to the client' },
-    { when: 'Day 10', what: 'The retro' },
-  ]}
-/>
-
-<Timeline
-  title="Now: no sprints"
-  sub="What is left."
-  groups={['kept', 'replaced']}
-  events={[
     {
-      when: 'Start',
-      what: 'A high-level plan on a call, written down at once',
-      detail: 'Rough, no estimates: “we will rewrite this layer”',
+      when: 'Day 1',
+      what: 'Sprint planning and estimates in story points',
       group: 0,
     },
     {
       when: 'Every day',
-      what: 'The Trello board, ad hoc messages, sometimes a virtual office',
-      detail: 'Instead of the daily',
+      what: 'The daily, code reviews, demos to testers, approvals',
+      group: 0,
+    },
+    {
+      when: 'Mid-sprint',
+      what: 'Urgent tasks land and break the plan',
+      group: 0,
+    },
+    { when: 'Day 10', what: 'Client demo and formal retro', group: 0 },
+    {
+      when: 'Start',
+      what: 'A high-level plan on a call, written down at once',
+      detail: 'Rough layers, no estimates: “we will rewrite this layer”',
+      group: 1,
+    },
+    {
+      when: 'Every day',
+      what: 'Trello board, ad hoc messages, sometimes a virtual office',
+      detail: 'Replaces the daily',
       group: 1,
     },
     {
       when: 'Every change',
-      what: 'An agent review and one human approval',
+      what: 'Agent review and one human approval',
       detail: 'From the other developer',
       group: 1,
     },
-    { when: 'When it is ready', what: 'A demo to the customer', group: 0 },
     {
-      when: 'Then',
-      what: 'A retro — more a little party than a formal one',
-      group: 0,
+      when: 'When ready',
+      what: 'Customer demo, then an informal retro',
+      group: 1,
     },
   ]}
 />
 
 ## The bottleneck that is left
 
-What bottlenecks are left? Integration. We are waiting for passwords and access: we have the code, but we can't deploy it.
+What bottlenecks remain? Integration. We have the code, and we are waiting for passwords and access to deploy it.
 
-How does it feel? Calm. As long as there is work I can do, I do it. Access is outside my control, and I feel no anxiety about it. If they give it in a month, then it is in a month.
+How does that feel? Calm. As long as there is work I can do, I do it. Access is outside my control, and I feel no anxiety about it — if it arrives in a month, then it is a month.
 
-I think this is worth saying, because it is the same decisions that wait, only outside. Inside our team the bottlenecks are removed; outside it, the world works at the old speed. Our two-person team plugs into a big machine — access, tickets, other teams — and at the joint the machine's speed wins. Even inside the project the two worlds sit side by side: the client has Jira with formal stories, we have our Trello board.
+These are the same waiting decisions, only outside our boundary. Inside our team the bottlenecks are gone; outside it, the world runs at the old speed. Our two-person crew plugs into a big machine — access, tickets, other teams — and at the joint the machine's speed wins. Even inside the project the two worlds sit side by side: the client has Jira with formal stories, while we have our Trello board.
 
 ## Renovation crews
 
-How could teams like ours look in the future? I think just like ours: two developers and one person who removes obstacles, talks to the business and answers for the business decisions. This person can help a lot to speed things up. He doesn't write code, but with him the developers don't have to look back and ask how to do this or that. You just take it and do it.
+What could teams like ours look like in the future? Much like ours now: two developers plus one person who clears obstacles, talks to the business, and owns business decisions. That person doesn't write code, yet speeds everything up because the developers never have to look back and ask how to proceed — you just take the work and do it.
 
-I have a picture in my head for this, and it comes from my life before IT. In the first post I wrote about the gypsum stucco, about how our crew often came after other craftsmen and redid it all. We were a crew of three. We were seen and known as high-quality professionals, and we always had work to do. All of it came by word of mouth.
+My mental picture comes from my life before IT. In the first post I wrote about gypsum stucco, and how our crew of three often came in after other craftsmen to redo everything. People knew us as top-tier professionals, and word of mouth kept us constantly booked.
 
-Programmers, I think, will go the same way. Not a nameless contractor that you give a task to and forget, but a team with faces that advertises itself through social media: here we are, we make this kind of thing. Superstars with medals around their necks who come and do it, like a SWAT team.
+Programmers, I think, will move in the same direction: not a nameless contractor you hand a ticket to and forget, but a crew with faces that shows its work on social media — here we are, this is what we build. Superstars with medals around their necks who come in and deliver like a SWAT team.
 
-I have seen this with renovation crews, never with programmers: there are star developers on Twitter, but not crews. Only in the right hands does an LLM speed up development enormously — so those hands should be seen.
+I have seen that with renovation crews, never yet with programmers: Twitter has star solo developers, not crews. An LLM speeds up development enormously only in the right hands — so those hands ought to be visible.
 
-And such a crew doesn't stay forever: it comes in, builds, and leaves for another project. Teams that work together for years, I think, will be gone, and big teams too.
+And a crew like that doesn't stay forever: it comes in, builds, and moves on to the next project. Teams that stay together in the same big lineup for years will, I think, become much rarer.
 
 ## Who will ride the wave
 
-That is the answer to the question I started with. My friend's team slowed down even though it has agents: the agents sped up only the code, and the seven people, the twenty-one lines between them and the single approver are all still there. The future, I think, belongs to small teams, and the companies that manage to give them autonomy, a minimum of constraints and high trust will be on the crest of the wave. For a big organisation this is the hardest change: its processes were built for a time when code was expensive. Companies that keep big teams exactly as they are will struggle — the bureaucratic pyramid will most likely have to be broken up.
+The future, I think, belongs to small teams — and the companies that give them autonomy, minimal constraints, and high trust will ride the crest of the wave. For a large organisation that is the hardest shift, because every process it has was built for an era when code was expensive. Companies that keep big teams unchanged will struggle; the bureaucratic pyramid will most likely have to be broken up.
 
-What we have can be repeated. It is easiest in a small team or a startup, but possible in a big company too, if someone deliberately gives a team this freedom: that is how it happened with us. And such teams will move at such a speed that everyone else's ears will pop and their eyes will flicker, because they will deliver something incredible.
+What we have can be repeated. It is easiest in a startup or a small shop, yet possible inside a big company too when someone deliberately grants a team that freedom — that is how ours happened. Teams like that will move at a pace where everyone else's ears will pop and their eyes will flicker at what they ship.
 
-And, like every time I came into this profession, I got lucky again: with what is happening around me now, and that I can work at a velocity like this. But this speed has a price — the last post is about it.
+Just like every time I entered this profession, I got lucky again — with what is happening around me right now, and with getting to work at this velocity. But this speed has a price — [the last post is about it](/personal/2026/10/31/what_it_costs/).

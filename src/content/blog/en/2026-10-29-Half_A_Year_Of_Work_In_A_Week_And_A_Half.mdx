@@ -4,6 +4,7 @@ date: 2026-10-29
 section: 'personal'
 tags: ['after-the-team', 'personal', 'agents']
 description: 'The second of four posts about how my work changed with AI agents: the bench, the pet projects that brought the joy back, the first month in production, and what a day of two developers with agents looks like now.'
+image: '/images/og/half-a-year-in-a-week.jpg'
 ---
 
 import Mermaid from '../../../components/Mermaid.astro';
@@ -11,49 +12,62 @@ import Timeline from '../../../components/charts/Timeline.astro';
 import BarChart from '../../../components/charts/BarChart.astro';
 import Screenshots from '../../../components/charts/Screenshots.astro';
 
+<picture>
+  <source
+    srcset="/images/after-the-team/half-a-year-in-a-week.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/half-a-year-in-a-week.jpg"
+    alt="Editorial isometric illustration in three stages from left to right: a wooden workbench holding a potted bonsai tree beside a modular tray of markdown plan cards; five parallel conveyor lanes with mechanical drafting arms assembling interlocking blocks; and a finished multi-storey architectural structure standing beside a faded six-month tear-off calendar."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
+
+> **Revised on 25 December 2026.**
+
 The other developer and I get on a call. We sketch a high-level plan and write it down right away. While we are still talking, I am already reading that plan and telling the architect agent to break it into tasks. When the call ends, there is a batch of tasks in Trello, several plans and decision records in the repository, and work on one of them has already started.
 
-That is a normal morning now. The [previous post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/) ended in January 2026, with my last scrum team leaving one by one and me going to the bench. This one is about what came after.
+That is a normal morning now. The [previous post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/) ended in January 2026, with my last scrum team leaving one by one and me going on the bench — between client projects. This one is about what came after.
 
 ## The skeptic on the bench
 
-All of last year I hesitated. I barely used agents while the project with the normal team was still running, and the first idea of them came only in December 2025.
+All of last year I hesitated. I barely used agents while the project with the normal team was running, and the first real thought of trying them came only in December 2025.
 
-By then some of my colleagues were already using agents. And on Twitter, where I spend a lot of time, there were more of them every day. I was a super skeptic. But I understood that I couldn't avoid it, and if I can't fight it, then I need to master it. I decided to give my time on the bench to understanding it properly.
+By then some colleagues were already using agents, and on Twitter, where I spend a lot of time, more appeared every day. I was a big skeptic, yet I saw there was no avoiding it — and if I couldn't fight it, I had to master it. I decided to use my time on the bench to figure it out properly.
 
-The bench itself was short, two or three weeks in January, and then a new project started. The real start with agents came in February, with the pet projects. In the plan for my talk, which comes up below, I wrote one sentence that I still agree with: _"I didn't fall in love with AI. I made a pragmatic decision to learn it."_
+The bench lasted only two or three weeks in January before a new project started; my real start with agents came in February on pet projects. In the outline for my April talk I wrote a line I still stand by: _"I didn't fall in love with AI. I made a pragmatic decision to learn it."_
 
 ### What git remembers
 
-The story of those first months is in git.
+Git holds the story of those first months.
 
-**22 February.** The first repository of the agent era, a Serbian learning app, got two skills and a placeholder instead of project rules, and nothing else, ever: the first abandoned project, on the first day. The same afternoon this blog got four skills — designer, business analyst, architect, developer — a file with rules for agents, and a plan in nine phases for moving from Jekyll to Astro. By the evening the new site was live, and Git LFS had gone in and come out again half an hour later.
+**22 February.** My first agent repository was abandoned on day one after two skills and a rules placeholder. That afternoon this blog got four skills (designer, analyst, architect, developer), an agent rules file, and a nine-phase Jekyll-to-Astro plan; by evening the new site was live, and Git LFS had gone in and come back out half an hour later.
 
-**End of February – March.** A site for a friend's car-electrics business. The first decision record, about the package manager, reversed three days later. The first chain of skills: the analyst writes a feature description, the architect a plan, the developer implements it. And the first rule written because of how an agent behaved: the developer skill eagerly loaded context instead of waiting for instructions. From the middle of March my friend edited the content himself, through the CMS.
+**Late February – March.** My friend's car-electrics site brought the first decision record (on the package manager, reversed three days later), the first analyst → architect → developer skill chain, and the first rule triggered by agent behaviour when the developer skill eagerly loaded context instead of waiting for instructions.
 
-**End of March – April.** Bots. The property bot went from an empty repository through seven phases in one evening; some tests didn't run because of a mocking problem in the bot library, and I skipped them to unblock CI. The channel statistics bot had its MVP working on the first evening and a deploy pipeline two days later; one feature I removed, because the Telegram API simply doesn't give those numbers.
+**Late March – April.** Bots. The property bot ran through seven phases from an empty repository in one evening, with broken library-mock tests skipped to unblock CI; on the channel statistics bot I cut a feature the Telegram API doesn't expose. On day two, the Serbian language bot got the first review gate — architect approval before a phase closes — recorded in recurring lessons two weeks later: _"Plans must be reviewed before being moved to done/ — never auto-move."_
 
-The Serbian language bot started with plans and decision records, and on its second day got the first review gate: a phase is approved only after the architect has reviewed it. Two weeks later I wrote down the recurring lessons, and one of them says it plainly: _"Plans must be reviewed before being moved to done/ — never auto-move."_
+**Early April.** Six weeks in, I gave an internal EPAM talk, _"From Skeptic to Agent Coder: A Practical Guide"_, whose blurb opened: _"A year ago I thought LLMs were overhyped autocomplete. Today I delegate entire coding tasks to AI agents."_ Live on stage, an agent built a small NES-style 2.5D platformer in Three.js from an empty repository in one prepared prompt. It went great; mostly technical questions ran fifteen minutes over — libraries, token burn, setting up a harness on a new project.
 
-**Early April.** Six weeks after my first repository with agents, I was giving a talk about all this for developers inside EPAM. It was called _"From Skeptic to Agent Coder: A Practical Guide"_, and its description starts like this: _"A year ago I thought LLMs were overhyped autocomplete. Today I delegate entire coding tasks to AI agents."_ In the live part an agent built a small NES-style 2.5D platformer in Three.js from an empty repository, while people watched — literally from one prompt, with the right preparation. It went great. There were so many questions that we had to stay fifteen minutes longer to answer them all. They were mostly technical: do I use libraries, how fast do the tokens run out, how do I set the harness up on a new project.
+The closing slide stated what I still see as the main limit: _"An LLM is only as good as the understanding of the human who operates it. You cannot effectively delegate what you don't understand."_
 
-The last slide of that talk said what I still think is the main limit: _"An LLM is only as good as the understanding of the human who operates it. You cannot effectively delegate what you don't understand."_
+**May – June.** On the market analyzer, the architect wrote eight decision records before the first line of code, one soon replaced by another. June added the first git guard hook refusing broad staging and the first worktrees for parallel agent work.
 
-**May – June.** The market analyzer. The architect wrote eight decision records before the first line of code, and one of them was soon replaced by another. In June the market analyzer got the first guard hook, which refuses broad staging in git, and the first worktrees, so that agents could implement in parallel.
+**July.** Ritmolux copied the market analyzer's harness; within an hour I collapsed several implementer skills into one architect–developer boundary and published [an article here](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) on the workflow. The orchestrator followed in September.
 
-**July.** Ritmolux started from a harness copied from the market analyzer, and within the first hour I collapsed several implementer skills into one boundary between architect and developer. The same day I published [an article on this blog](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) about how I work with agents. The orchestrator came later, in September.
-
-The pattern is simple: each project took what worked in the previous one, and each mistake became a rule.
+Each project kept what worked in the last one, and each mistake became a rule.
 
 ## Three stages
 
-The year divides into three stages. The first is learning to work with agents: the bench and the pet projects of the first half of the year. The second is making the agents work independently, through orchestration: [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), the music visualizer. I was surprised it was possible at all, and that it wasn't even that hard. The orchestrator is a tricky thing, but it works.
-
-And now the third stage is going on, with the [voxel engine](/projects/2026/10/16/voxel_engine_day_one/) and the [Diablo II recompilation](/projects/2026/10/11/diablo_ii_day_one/): doing with agents what I most likely could never have done on my own. And it seems that it works.
+The year splits into three stages: learning to work with agents on the bench and early pet projects; independent agent runs through orchestration on [Ritmolux](/projects/2026/09/10/ritmolux_one_core_two_frontends/), the music visualizer (a tricky piece, yet easier than I feared — I was surprised it worked at all); and now building with agents what I probably could never have built alone, with the [voxel engine](/projects/2026/10/16/voxel_engine_day_one/) and the [Diablo II recompilation](/projects/2026/10/11/diablo_ii_day_one/). So far, that works too.
 
 <Timeline
-  title="Pet projects in 2026"
-  sub="Each by the month it started, with what it has delivered by the end of October."
+  title="2026 on git: from the bench to October"
+  sub="Milestones and pet projects by start month, with what each delivered by late October."
   groups={['learning', 'orchestration', 'beyond what I could do alone']}
   events={[
     {
@@ -173,31 +187,31 @@ Of the sixteen repositories of 2026, these are the ones that became something.
 
 ## Why the joy came back
 
-The joy of work came back together with the pet projects. I loved them at the start of my career, but once the big enterprise work began, there was no time or strength left for my own ideas. Programming turned into code for money. I thought all that was long gone, and last winter I was even [going to quit](/personal/2026/10/28/ten_years_of_writing_code_by_hand/): I was so fed up that I couldn't imagine going to work any more.
+The joy of work returned with the pet projects. Early in my career I loved them, until big enterprise work left no time or strength for my own ideas and programming became code for money. Last winter I thought that spark was gone for good and was [ready to quit](/personal/2026/10/28/ten_years_of_writing_code_by_hand/), too fed up to imagine going to work.
 
-And then I understood that now I can not write code at all, but just do creative work, and this creative work turns into real projects — at that moment something changed inside. I started wanting to sit down at the computer and build something again. I always saw code more as a barrier, and creativity for me was turning thoughts and ideas into a product. With agents, the barrier was gone.
+Realising that now I don't have to write code by hand at all — just do creative work and watch it become real projects — shifted something inside. I wanted to sit down at the computer and build again. Code had always felt like a barrier, while creativity meant turning ideas into a product. With agents, the barrier disappeared.
 
 ## The first month in production
 
-Meanwhile, at my day job, the new project that started right after the bench was under way — software for scientific microscopes. I moved over the harness from the pet projects, and it worked almost unchanged — faster and better than I expected.
+Meanwhile, my post-bench day job was under way: software for scientific microscopes. I moved over my pet-project harness, and it worked almost unchanged — faster and better than expected.
 
-I brought the agents in little by little. First simple code and a small feature, then more. The agent writes code faster, and its quality is not just acceptable — it can even be better. After about a month I understood that there is simply no point in writing code by hand any more, and I stopped.
+I brought agents in step by step, starting with simple code and a small feature. They wrote faster, and the quality wasn't merely acceptable — often it was better. Within a month writing code by hand made no sense, and I stopped.
 
-I think I remember where the last line was. The application had a built-in instruction for one of the tools, and some pictures in it had to be replaced with others. It was as boring as it gets. I gave it to the agent and saw that instead of fixing the indents by hand, I can say the same thing right in the agent's interface: writing in English is simply easier for me than writing in JavaScript. And if the result is the same, why strain? Somewhere there, in those indents, I think, was my last line of code — in a task I had done a million times, and one of those times was the last.
+I think I remember my last line. A built-in tool guide needed a few pictures swapped — as boring as work gets. I handed it to the agent and saw that instead of fixing indentation by hand, I could say what I wanted in plain English, which comes easier to me than JavaScript. With the same result, why strain? Somewhere in those indents was my last handwritten line, in a task I had done a million times — and one of them turned out to be the last.
 
-I have been working like this since spring, and it keeps getting faster: better agents, a better harness, my own skills, and the change in the team.
+I have worked this way since spring, and it keeps speeding up with better models, a tighter harness, my own skills, and a new team.
 
 ## Two developers and an analyst
 
-Since June I have been at another client, again in life sciences, one of EPAM's regular clients. It just happened that way; we tried it and liked it. I liked working with scientists more than with business. Scientists are more polite, more concrete, they know the value of time and they don't push too hard. Business wants results very fast, but is often bureaucratic, and, strangely, it is scientists who give more freedom.
+Since June I have been at another regular EPAM client, again in life sciences. Working with scientists suits me better than working with business: they are politer, more concrete, know the value of time, and don't push needlessly. Business wants results fast yet is often bureaucratic; oddly enough, scientists give you more freedom.
 
-The system is old. The backend was in Java, and we are rewriting it in TypeScript. The frontend is Next.js, as it was. AWS, and the environment is now described in Terraform; before, it was built by hand.
+The system is old. We are rewriting the Java backend in TypeScript while keeping the Next.js frontend. It runs on AWS, and the environment is now described in Terraform rather than built by hand.
 
-The team is three people: the other developer and the analyst are in London, I am in Serbia. The other developer is about as senior as me, also a former frontend developer, now full-stack with agents. He does more design and more client contact: he has worked at this client for a long time and knows everyone. He moves very fast and implements features. I do code too, but I own the harness and the setup of the system, and I care most about architecture, resilience, operability, testability.
+The team is three people: the other developer and the analyst in London, me in Serbia. The other developer is about as senior as me — also a former frontend engineer, now full-stack with agents. He has worked with this client for years and knows everyone, so he takes more of the design and client contact while shipping features fast. I build features too, and I own the harness and system setup, focusing most on architecture, resilience, operability, and testability.
 
-Long ago I went through EPAM's architecture school. I finished it with difficulty, in the burnout year, but it gave me a good foundation: how to build reliable applications. That is what I do.
+Years ago I went through EPAM's architecture school. I finished it with difficulty during my burnout year, yet it gave me a solid foundation in building reliable applications. That is what I draw on now.
 
-The business analyst works as a normal business analyst for now: talks to the client, collects requirements. We push him to use agents, and it is going slowly: habit, no clear way to set the agents up for his work, and very high uncertainty — almost no documentation is left from the old system. Design is barely needed; it is an internal portal, and the design agent is enough.
+The business analyst still works the traditional way, talking to the client and gathering requirements. We push him to use agents, and it is going slowly: there is no clear way yet to set agents up for his work, and uncertainty is high — almost no documentation survives from the old system. Design is barely needed on an internal portal, so the design agent is enough.
 
 <Mermaid
   code={`
@@ -217,31 +231,13 @@ flowchart TB
 `}
 />
 
-In the [previous post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/) the diagram of a typical team had a project manager, a scrum master, a lead, four or five developers, a DevOps engineer and two testers. This is the whole team now.
+That diagram is the whole team now — three people instead of the ten or eleven in the [previous post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/).
 
-We don't clash. If something is wrong, one of us writes a big review comment through an agent, and everything gets fixed. We are both professionals who have worked a very long time; there is no need to show off ego.
+We don't clash. If something looks wrong, one of us has an agent write a thorough review comment and everything gets fixed. We have both worked in the industry a long time; there is no need to show ego.
 
 ## A day
 
-Here is one day, next to the lead's day from the previous post.
-
-<Timeline
-  title="A lead's day at the peak"
-  sub="From the previous post."
-  events={[
-    { when: '9:00', what: 'Start, half an hour of coffee and email' },
-    {
-      when: 'Then',
-      what: 'Four or five hours of meetings back to back',
-      detail: 'Code review and messages in between',
-    },
-    { when: 'Lunch', what: 'With colleagues, in a café' },
-    {
-      when: 'After work',
-      what: 'A couple of hours at the architecture school',
-    },
-  ]}
-/>
+In the [previous post](/personal/2026/10/28/ten_years_of_writing_code_by_hand/), a lead's day meant four or five hours of back-to-back meetings, code reviews squeezed in between, and architecture school after work. Here is a day now.
 
 <Timeline
   title="A day now"
@@ -263,7 +259,7 @@ Here is one day, next to the lead's day from the previous post.
     { when: 'After lunch', what: 'I check what it has done', group: 0 },
     {
       when: 'Every 2–3 days',
-      what: 'A call with someone from my resource pool',
+      what: 'A call with developers I mentor',
       detail: 'Preparing them for the next level: they are becoming seniors',
       group: 0,
     },
@@ -278,27 +274,27 @@ Here is one day, next to the lead's day from the previous post.
   ]}
 />
 
-There are almost no meetings. Sometimes the other developer and I organise the work on a call, like at the beginning of this post; sometimes I just look at what can be taken and write it as text. I don't have a special plan; I don't think about the work before I start it, and then I give the agent a plan for the part that seems most reasonable right now. Here I go more by feel.
+There are almost no meetings. If we haven't sketched tasks on a morning call, I look at what is ready on the board and write a prompt. I don't plan the workday before sitting down — I pick whichever slice looks most reasonable right now and go by feel.
 
-The board is the centre of it. Agents fill in and move the tickets themselves, so Trello shows what is in which status and what can be taken. Trello is our internal working board; the client has its own Jira with formal stories. Trello is for us, for fast organisation of a distributed team — we communicate through it, in tickets and chat rather than calls.
+Trello is our internal board, while the client keeps formal stories in its own Jira. Agents fill in and move cards themselves, and we coordinate in tickets and chat rather than on calls.
 
-Then I actively watch the agents: check by hand, correct with prompts — especially when the uncertainty is high and the next step is only visible after the previous one is done.
+From there I actively watch the agents — checking by hand and steering with prompts, especially under high uncertainty when the next step only becomes clear once the previous one lands.
 
-A normal day gives four or five pull requests, and some of them are large, because a rewrite moves whole parts of the system at once.
+A normal day produces four or five pull requests, some of them large because a rewrite moves whole parts of the system at once.
 
 ## A week and a half
 
-The old team delivered one page, or one block on a page, per two-week sprint, and an infinite scroll with facets took three sprints. Here is what the two of us did in about a week and a half on the new application, which is also about access and documents:
+The old team delivered one page, or one block on a page, per two-week sprint, and an infinite scroll with facets took three sprints. Here is what the two of us did in about a week and a half on the new application, which also handles access and documents:
 
 - the database access API rewritten;
 - the whole application covered by end-to-end tests and visual regression;
 - the connectors to external services rewritten;
 - every package bumped to the latest compatible version;
-- the build system and the pipelines redone;
-- five services and fifteen endpoints rewritten — all covered by every kind of test and absolutely rock-solid;
+- the build system and pipelines redone;
+- five services and fifteen endpoints rewritten, thoroughly covered by unit, integration and e2e tests;
 - two repositories merged into one monorepo.
 
-No new functionality yet, but some bugs fixed on the way. The decision to rewrite was ours, shared by the team: we have complete freedom in decisions. With the old team, I think, this would have been at least half a year — about seventeen times longer.
+No new functionality yet, though we fixed several bugs along the way. The decision to rewrite was ours as a team: we have complete technical freedom. With the old team, I think this would have taken at least half a year — roughly seventeen times longer.
 
 <BarChart
   table={false}
@@ -309,58 +305,54 @@ No new functionality yet, but some bugs fixed on the way. The decision to rewrit
   rows={[
     { label: 'The rewrite above', values: [17] },
     { label: 'Infinite scroll with facets', values: [30] },
-    {
-      label: 'Unit and integration tests for a checkout page, by me alone',
-      values: [100],
-    },
   ]}
-  note="The rewrite: 26 calendar weeks against 1.5. Infinite scroll: a month and a half ≈ 30 working days against 1. Checkout tests: a month and a half ≈ 240 working hours against 2–3 hours, rounded."
+  note="The rewrite: 26 calendar weeks against 1.5. Infinite scroll: 30 working days against 1."
 />
 
-And one honest note. None of this is in production yet. Everything works locally, but I have been waiting a week already for Kubernetes access for the new backend. In our team every bottleneck is removed except one — waiting for other teams. There have been zero bugs in production from the new code — but only because it isn't there yet.
+One honest caveat: none of this is in production yet. Everything works locally, while I have been waiting a week already for Kubernetes access for the new backend. Inside our team every bottleneck is gone except one — waiting on other teams. Production bugs from the new code stand at zero, though only because it isn't there yet.
 
-Enterprise research on AI in development finds twenty or thirty percent: [26% more completed tasks](https://papers.ssrn.com/abstract=4945566) in experiments with almost five thousand developers at Microsoft, Accenture and a Fortune 100 company; 10–15% from [Bain in 2025](https://www.bain.com/insights/from-pilots-to-payoff-generative-ai-in-software-development-technology-report-2025/), and 25–30% for companies that redesign the whole process. We see a thousand percent and more, by my estimate, and I don't think it is the agents alone — it is also the team, and that is the next post.
+Enterprise studies on AI in software development find twenty or thirty percent gains: [26% more completed tasks](https://papers.ssrn.com/abstract=4945566) across almost five thousand developers at Microsoft, Accenture, and a Fortune 100 company; 10–15% from [Bain in 2025](https://www.bain.com/insights/from-pilots-to-payoff-generative-ai-in-software-development-technology-report-2025/), rising to 25–30% for companies that redesign the end-to-end process. By my estimate we see a thousand percent and more, and I don't think it is the agents alone — it is also the team, and [that is the next post](/personal/2026/10/30/two_is_the_golden_mean/).
 
 ## The tools
 
-The harness is the same one I use on the pet projects; there are posts about it: the first one, from July, and [what changed](/projects/2026/09/11/the_harness_revised/). I set it up from scratch for each project, always by the same rules.
+The harness is the same one I use on my pet projects; I wrote about it in [the first one, from July](/projects/2026/07/21/running_a_real_project_as_a_team_of_agents/) and in [what changed](/projects/2026/09/11/the_harness_revised/). I set it up from scratch on each project by the same rules.
 
-The big orchestrator from Ritmolux is gone: with Opus 5.5 a simple skill that sets the boundaries for the agents and the order of a plan's phases is enough. As soon as I can get rid of some complexity, I do it right away. The checks are still done by different agents with separate contexts. Five or six agents in parallel. Mostly Opus 5.5; Fable for hard planning.
+The heavy orchestrator from Ritmolux is gone: with Opus 5.5, a simple skill defining agent boundaries and phase ordering is enough. Whenever I can drop complexity, I drop it right away. Reviews still run in separate agents with clean contexts. Five or six agents work in parallel — mostly Opus 5.5, with Claude's reasoning model, Fable, for hard planning.
 
-Trello through plain `curl`; MCP feels excessive. In general I avoid third-party libraries: it is faster to write something custom in half a day and be sure there is nothing extra in it. An action an agent repeats many times goes into a script, referenced from the skill. Docs live in Confluence.
+Agents talk to Trello through plain `curl`; MCP feels excessive here. In general I avoid third-party libraries when half a day is enough to write something custom with nothing extra inside. Any action an agent repeats goes into a script referenced from its skill. Documentation lives in Confluence.
 
-It costs about thirty dollars a day in API tokens, on average.
+On average it costs around thirty dollars a day in API tokens.
 
 ## How I check it
 
-One human approval is mandatory: the other developer approves my pull requests, after an agent has reviewed them. I don't read every line. I ask the agents to put the critical parts into the pull request description with links, and I review those in a targeted way. I read the description carefully, sometimes the linked Trello cards too: their comments show how the implementation went.
+One human approval is mandatory: the other developer approves my pull requests after an agent review. I don't read every line. Instead, I have agents highlight critical sections with links in the pull request description, and I inspect those selectively. I read the description itself carefully, and sometimes the linked Trello cards too, whose comments show how the implementation unfolded.
 
-The agent review has caught serious things, security issues among them — before merge. So far nothing it missed has come back to us. The agents haven't broken anything serious.
+Agent review has caught serious issues, including security bugs in new code before merge. Nothing it missed has come back to bite us so far, and agents haven't broken anything major.
 
-The old application must get zero regressions. The Java services are rewritten one by one and compared byte for byte: on the same database dump and the same inputs, what gets written to the database now is checked against what was written before. Contract tests on top of that. So far everything matches perfectly, and I am very surprised by that.
+The old application must get zero regressions. We rewrite the Java services one by one and verify them byte for byte: given the same database dump and inputs, every database write from the new service is checked against what the old one wrote, backed by contract tests on top. So far everything matches, which still surprises me.
 
-Tech debt, the thing that was always underfoot in the old team, is a different story now. Refactoring and tests cost nothing. The rules and the orientation, the non-functional requirements, live in the architect part of the harness.
+Tech debt, always underfoot in the old team, is a different story. Writing tests and refactoring costs very little now. Architectural rules and non-functional requirements live in the architect half of the harness.
 
 ### A bonsai, not a tumour
 
-I treat development now as the natural growth of an application. Every branch I need to direct a little, like a bonsai — not just to keep control, but so that it comes out beautiful. I like this analogy: the tree seems to grow by itself, but you still have to water it, and look at it, and all that.
+I think of development now as the natural growth of an application. Every branch needs a little direction, like a bonsai — not only for control, but so that the shape comes out clean. The tree seems to grow on its own, yet you still have to water it, inspect it, and prune it.
 
-Code that grows like a tumour — that is when I don't steer it. When I don't really understand myself what I'm doing, and I have little attention, little resource. Then the agent writes far too much and complicates things where they didn't need to be, and that has to be simplified back later. Or an agent picks a solution that contradicts the architecture — usually that is caught by the architect agent in review.
+Code grows like a tumour when I stop steering — when my own grasp of what I am doing slips, or my attention runs low. Left to itself, an agent writes far too much and complicates simple things, leaving a mess to simplify later. Or it picks an approach that clashes with the architecture, though the architect agent usually catches that in review.
 
-Tests are an example. We ended up with a mass of them that checked nothing, ran on every tiny change, and slowed everything down. More tests is not always better. I told the agent to keep only the necessary ones and made a note in the harness: as on the pet projects, when an agent keeps making the same mistake, I change the harness.
+Tests were a good example. We ended up with a pile of them that checked nothing meaningful, ran on every tiny change, and slowed everything down. More tests is not always better. I told the agent to keep only the ones that earn their keep and added a rule to the harness: just as on my pet projects, whenever an agent repeats a mistake, I update the harness.
 
 ## What it costs me
 
-Even to give agents work, I first have to get into it myself: read quite a lot of text (I talk to agents only in text, never by voice), see what we are doing at all, where we go next, what my colleague did — and find time to think it over, while the agents generate code so fast that there is not much time left to think. And I have to keep my hand at the ready all the time, watching what the agent does, because if I don't, it will be hard.
+Even to hand work to agents, I first have to absorb it myself: read a lot of text (I talk to agents strictly in text, never by voice), understand where we stand, decide where to go next, check what my colleague built — and still find time to think while agents generate code fast enough to leave almost no breathing room. And I have to keep a hand on the wheel the whole time, watching what the agent does — otherwise untangling it later gets hard.
 
-If anything, I am more tired than before. You have to pass a huge flow of information through yourself. Otherwise the ship of the project drifts without a captain and quickly runs aground, and no agent will save it. I don't see any super-autonomy yet, and I don't believe fully autonomous "factories" can work effectively.
+If anything, I end the day more tired than before. You have to run a huge stream of information through your own head; otherwise the project drifts without a captain and quickly runs aground, and no agent will rescue it. I don't see full autonomy on the horizon yet, and I don't believe unmanned software "factories" can run effectively.
 
-And I never personify agents. It is a really dangerous road that leads to madness. An agent is a tool like any other — nothing personal. This is a hard rule.
+And I never personify agents. That road leads straight to madness. An agent is a tool like any other — nothing personal. For me that is a hard rule.
 
 ## Half an hour
 
-I have a rule: work only during working hours; at six I close the laptop. But I sit with the pet projects in the evening, so I break it often. When I was dictating the notes for this post, it was late, and I should have been asleep an hour ago. But I kept working on the voxel engine: I really wanted to finish it, to look at it tomorrow with fresh eyes. In half an hour I can write a whole article or implement a big piece of an application — a week of the work of the past.
+I have a rule to work only during working hours: at six I close the laptop. Then in the evening I sit down with my pet projects, so I break it constantly. When I was dictating the notes for this post it was late — I should have been asleep an hour earlier — yet I kept pushing on the voxel engine because I wanted to finish a task and see it with fresh eyes in the morning. In half an hour I can draft a whole article or build a substantial piece of an application — what used to take a week.
 
-On one side it is very cool, because you really see how the creativity in your head turns into code, into a product, very fast. But on the other side, I have to stop myself by force, otherwise I would just work twenty-four hours a day, and I am prone to that. I know it ends badly for my health. In the previous post I wrote about the slot machine. This is it.
+On one hand it is thrilling to watch an idea in your head turn into working code and a real product that fast. On the other, I have to stop myself by force; otherwise I would work twenty-four hours a day, and I know how badly that ends for my health. In the previous post I wrote about the slot machine. This is it.
 
-Calls like the one this post opened with are most of the talking I do: the other developer and the analyst, and that is about it. Sometimes we have a "virtual office": we sit in silence with cameras on and work. It is our attempt to return to some kind of office work. It probably just calms you, when someone works next to you. I don't know. Sometimes I simply miss talking to people. When I was a lead, there was very much of it, and now it has become almost zero. And I like to talk.
+Calls like the morning one at the top of this post are almost all my conversation now: the other developer, the analyst, and nobody else. Sometimes we run a "virtual office", sitting in silence with cameras on while we work — an attempt to recover a sliver of office life, probably just for the calm of someone working nearby. I don't know. Sometimes I simply miss talking to people. When I was a lead, there was a lot of it; now there is almost none. And I like to talk.
