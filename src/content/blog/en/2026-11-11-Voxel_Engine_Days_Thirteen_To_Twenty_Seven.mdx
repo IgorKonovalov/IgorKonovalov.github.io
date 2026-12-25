@@ -2,7 +2,7 @@
 title: 'Voxel engine, days thirteen to twenty-seven: what the agents could not see'
 date: 2026-11-11
 tags: ['voxel-engine', 'agents', 'graphics']
-description: 'Version 0.32 to 0.46 of the voxel engine: two weeks spent on light that would not hold still, six plans that turned the same knob, and the place where the agents stopped and only a person at the screen, judging what was wrong with the picture and stepping into the fixes, could move the work on. Ends with baked light that does not change by a single pixel when nothing moves.'
+description: 'Version 0.32 to 0.46 of the voxel engine: two weeks spent on cave light that refused to hold still, six rounds of tuning the same temporal-history knob, and the visual boundary where agents stalled until a human sat at the screen and flipped the workflow to look first, budget second.'
 ---
 
 import Mermaid from '../../../components/Mermaid.astro';
@@ -11,18 +11,20 @@ import Screenshots from '../../../components/charts/Screenshots.astro';
 import Timeline from '../../../components/charts/Timeline.astro';
 import Clip from '../../../components/charts/Clip.astro';
 
-[Days seven to twelve](/projects/2026/10/27/voxel_engine_days_seven_to_twelve/) stopped at 18:52 on 27 October at version 0.32.0. The cave was lit by the rock glowing in it, the light bounced through a probe volume, and the next milestone was supposed to be outdoors: sun, sky, a far field to one kilometre, water, clouds, weather. This post runs to 19:34 on 11 November and version 0.46.0. None of the outdoor plans has started. For two weeks almost everything was about one thing. The light in the cave would not stand still.
+> **Revised on 25 December 2026.**
 
-In this project agents write every line, and I approve plans and look at results. I have been looking for the limit of modern agents, a place where they cannot go on without a person no matter how much time they get. On the lighting I hit one: a problem the agents could not move until I sat down at the monitor myself, worked out what was wrong with the picture and stepped into the fixes.
+After [day twelve](/projects/2026/10/27/voxel_engine_days_seven_to_twelve/) on 27 October (version 0.32.0), the engine was supposed to head outdoors: sun, sky, water, clouds, and a one-kilometre view. Through 11 November (version 0.46.0), none of that started. Two weeks went into one problem: the light inside the cave would not hold still.
 
-As before, every frame and timing below is from my laptop, an RTX 3080 Laptop GPU with a Ryzen 9, unless it says Cezanne, which is the integrated Radeon of the same laptop. The engine is built alongside a first game, and this post does not describe it.
+Agents write every line of code in this project while I approve plans and inspect the running build. I had been looking for the hard limit of modern coding agents — a task they cannot finish alone no matter how much time they get. Cave lighting hit that wall. Six rounds of reasonable patches went in circles until I sat at the monitor, separated the visual defects by eye, and flipped the workflow from optimizing look and frame budget together to solving the picture first.
 
-## Where the light was on day twelve
+Every frame and timing below comes from my laptop (an RTX 3080 Laptop GPU and Ryzen 9), unless labeled Cezanne, its integrated Radeon.
 
-Most of the light in a cave is static: glowing ore and crystals don't move. Only the headlamp moves with the camera. The renderer did not use that. Every frame, for each pixel, the light pass picked a few glowing faces at random, shot a shadow ray at each and got a noisy estimate. Two mechanisms then calmed the noise down:
+## Where the light stood on day twelve
 
-- a **temporal history** in screen pixels, which blended each new estimate with the previous frames;
-- a **probe volume**, a grid of points in space that gathered bounced light. Each probe kept most of its old value every frame and mixed in a little of the new one, 3 percent for example. That is an exponential average.
+Almost all cave light is static: glowing ore and crystals never move, and only the headlamp travels with the camera. The day-twelve renderer ignored that. Every frame, per pixel, the lighting pass picked a few glowing faces at random and shot one shadow ray at each. Two temporal filters calmed that noisy estimate:
+
+- a **screen-space temporal history** blending each new sample with previous frames;
+- a **probe volume**, a 3D grid gathering bounced light via an exponential moving average (~97 percent old value, ~3 percent new each frame).
 
 <Mermaid
   code={`
@@ -36,71 +38,65 @@ flowchart TB
 `}
 />
 
-Two words that come up later. The world is stored in **chunks**, and each chunk is split into **bricks**, small cubes of voxels that the GPU walks through. And the upscaler, **FSR 2**, renders at two thirds of the resolution and shifts the camera by a fraction of a pixel every frame (the **jitter**) to rebuild the detail. That shift makes edges move a little from frame to frame.
+Two terms recur below. The world is stored in **chunks** subdivided into **bricks** — small voxel cubes the GPU marches rays through. For upscaling, **FSR 2** renders at two-thirds resolution and shifts the camera by a sub-pixel offset (**jitter**) each frame to rebuild detail, nudging high-contrast edges slightly between frames.
 
-## 0047: the bar is met, and it is still bad
+## Passing the threshold while failing on screen
 
-The first plan after the last post, 0047, _"Emissive light holds still"_, made the screen history for the glowing-rock light longer: 256 frames instead of 32, at full float precision, with a check that drops the history only where that light really changed.
+The first fix stretched screen-space history for glowing-rock light from 32 frames to 256 at full float precision, dropping history only where emissive light genuinely changed.
 
-By its own measurements it worked. On a still wall, the rig counted 74 to 78 flickering spots per measurement step before and 1.50 after. Light behind a removed plug of rock settled in one frame instead of 430. The bar I had chosen myself, at most 3 spots a step, was met. The plan closed as version 0.36.0 on 29 October.
+Headless numbers said it worked. On a still wall, flickering spots per step fell from 74–78 to 1.50, beating the threshold of 3 spots I had approved myself. Light behind a removed rock plug settled in 1 frame instead of 430, closing version 0.36.0 on 29 October.
 
-Then the phase marked `human`: I ran the build and checked it myself. _"It is much better, but still bad."_ With bounce light on, the light took seconds to settle. On fast turns and on digs, small bright dots appeared. Both went to the next plan.
+Then I opened the build on my screen. It looked cleaner than before, yet nowhere near shippable: bounce light took seconds to settle, and fast camera turns or digging sprayed bright dots across the stone.
 
-## 29 October: ten steps at the screen
+## 29 October: what the headless rig missed
 
-Plan 0049, _"light settles fast, young pixels hold no dots"_, started with a rig. Before trying any fix, measure the problem headless, with numbers, so that every candidate can be compared. The rig held the camera still at two poses in the level, turned it, dug, switched the lamp, and recorded per-pixel statistics over 8,192 frames per series.
+Before patching again, the agents built a headless rig to measure variance over 8,192 frames per run across two static poses, a scripted yaw turn, digging, and headlamp toggles.
 
-It confirmed that the light never settles with the camera still. At the vein pose, the probe gather owned 65 to 88 percent of the variance of the image. After a change, the gather took 1,064 to 2,012 frames to settle. And about the camera turn it said: _"The fast yaw showed no excess at these poses."_ No dots on a turn.
+At rest, the rig confirmed the image never converged: at the ore-vein pose, probe gathering owned 65 to 88 percent of pixel variance and needed 1,064 to 2,012 frames to settle after changes. On its scripted camera turn, however, the rig reported zero excess noise and zero dots.
 
-The same day I sat at the screen for a scripted session of ten steps. The orchestrating agent prepared a script that opened the build with the right flags for each step, and I wrote down what I saw. The notes are kept verbatim:
+That same day I ran a scripted ten-step live window check and noted three defects:
 
-- Step 1, the camera still: _"there is very subtle and small change, and i see that parameters are moving without me doing anything. I think this should not happen when user and all lights are stationed"_
-- Step 7, moving: _"flicker is quite heavy when I move camera around, with a lot of small bright dots at first, it is all gone in 5-7 sec"_
-- Step 9: _"i can count to 5 when light settles when lamp is off. when I move my camera, i see always these bright dots, and it breaks immersion a lot. dots settles eventually, but it looks really bad"_
+- With the camera and every light completely stationary, subtle brightness drift still rippled across the walls.
+- Moving the camera caused heavy flicker and swarms of bright dots that broke immersion and took five to seven seconds to fade; with the headlamp off, I could count aloud to five before the cave settled.
+- Across three steps, dark wedges appeared at ledge corners alongside tiny bright triangles where smoothed terrain facets met. Turning bounce light off in step six left those triangles untouched — they were cracks in the contour surface, not lighting noise.
 
-I saw dots every time I moved the camera. The rig turned the camera and saw none. The agents wrote it down plainly in the feedback file: _"The rig's turn misses the defect."_
-
-The session also turned up a second defect. In steps 3, 5 and 6 I saw dark wedges at ledge corners and small bright triangles where facets of the smoothed surface meet. Step 6 had bounce light off and they were still there, so they were not light but the surface itself. They got their own plan, 0050, a watertight contour surface, done on 31 October. The rig counted both as flicker.
+The headless rig had missed the motion dots completely while counting surface cracks as flicker. Making the contour mesh watertight on 31 October eliminated the triangles.
 
 <Screenshots
   title="What the eye separated on 29 October"
-  sub="My screenshot from step 5 of the session: the patch pose, lamp off, bounce light on."
+  sub="Screenshot from step 5 of the live session: the patch pose, headlamp off, bounce light on."
   images={[
     {
       src: '/images/voxel-engine/light-owner-0049-triangles.webp',
       alt: 'A brown cave floor made of smooth faceted surfaces, with tiny bright triangles at the points where the facets meet and faint ring bands across the middle',
       caption:
-        'Bright triangles at facet corners: the surface, not the light. Gone after plan 0050',
+        'Bright triangles at facet corners: geometry cracks rather than light, gone once the contour surface became watertight on 31 October',
       width: 1280,
       height: 365,
     },
   ]}
-  note="From the session's archive in the engine repository; cropped."
+  note="From the session archive in the engine repository; cropped."
 />
 
-That evening I set the rule for the next two weeks: until the light is fixed, nothing else moves forward. The outdoor milestone, the far field and the water all waited. My words in the amendment: _"I want to concentrate on a real fix for the light flicker; without it it doesn't make sense to move forward."_
+On 29 October I froze the roadmap: outdoor terrain, water, and the one-kilometre far field waited until cave light held still.
 
-### A bar that was never set
+### Relative thresholds against zero
 
-The rig came with proposed bars. For the still camera it was a formula: with bounce light on, the light may wander at most 1.25 times as much as with it off, or the off value plus 0.010. A reasonable engineering bar. It says that bounce light may not make things much worse than they already are.
+With the rig, the agents proposed numeric acceptance thresholds: at rest, bounce light could wander up to 1.25 times as much as direct light alone (or +0.010 absolute). As an incremental check, that sounded reasonable.
 
-My rule was simpler and stricter. When nothing moves, nothing changes. Zero, or so close to zero that a person sitting still does not see it. The agents wrote in the feedback file that my rule _"is stricter than the proposed"_ bar, and that the bar was _"to be re-derived near zero"_. It never was. Plan 0049 was dropped on 3 November, and its bars stayed proposals I never set.
+My rule was absolute: when nothing moves, zero pixels change — or close enough that a person sitting still sees solid rock. The agents logged that the threshold needed re-deriving near zero, then dropped that measurement track on 3 November without setting one. Agent-proposed thresholds always measure against what already exists; no variance formula can decide whether "less broken" looks good enough.
 
-A proposed bar is always measured against what exists: better than before, not much worse than the other mode. Whether "better than before" is good enough is a different question, and the rig cannot answer it.
+## 3 November: the unsettled picture on the front page
 
-## 3 November: the picture on the front page
+On 3 November I inspected the hero shot of the hall cavern on the repository's `README` and spotted unsettled blotches across the walls.
 
-On 3 November I looked at the engine's README. Its hero image, the first thing anyone sees, is a frame of the hall cavern. I saw artifacts in it and wrote: _"it seems that shot was taken before every light settled, which is exactly the problem I'm talking about"_.
+The agents checked how it was rendered. The capture tool defaulted to 64 frames. Rendering the hall stationary at 64, 512, 2,048, and 8,192 frames showed the 64-frame image matched the `README` byte for byte — and differed by more than 2 brightness levels (of 255) from frame 8,192 in 53.5 percent of all pixels. Worse, frame 2,048 came no closer to 8,192 than frame 512: roughly a quarter of the image stayed more than 2 levels off forever. The agents had run the 64-frame default and put it on the front page without asking whether light needing thousands of frames had settled.
 
-The agents checked. The still renderer's default was 64 frames. They rendered the same shot at 64, 512, 2,048 and 8,192 frames with nothing moving, and compared every pixel with the 8,192-frame one. The 64-frame render was byte-identical to the README's image. In 53.5 percent of its pixels it was more than 2 brightness levels (of 255) away from the 8,192-frame image. And at 2,048 frames it was no closer to 8,192 than at 512. About a quarter of the pixels stayed more than 2 levels apart. The feedback file: _"It stops improving and never arrives."_ My answer on the readings: _"this is exactly what I'm talking about"_.
-
-The agents had rendered that image with the tool's default of 64 frames and put it on the front page. None of them asked whether 64 frames was enough for light that, by their own rig, needed thousands.
-
-For this post I rendered the same shot again with two builds, one from that afternoon (4bf567f) and one from today. Same pose, 1280 × 720, lamp off, exposure 8, the default look with FSR 2.
+I re-rendered that hall pose at 1280 × 720 (headlamp off, exposure 8, default FSR 2 look) on the 3 November build (`4bf567f`) and the 11 November build (`3c0897c`).
 
 <Screenshots
   title="The hall, before and after"
-  sub="The showcase's hall shot, nothing moving, rendered for this post on the RTX 3080 with the engine's own still renderer."
+  sub="The showcase hall shot with nothing moving, rendered on the RTX 3080 with the engine's still renderer."
   images={[
     {
       src: '/images/voxel-engine/light-hall-before-64.webp',
@@ -121,13 +117,13 @@ For this post I rendered the same shot again with two builds, one from that afte
   note="The 3 November build at 2,048 frames looks like its 64-frame image with less speckle; the hard patches stay. Rendered with hero --source showcase --shot hall --lamp off --exposure 8."
 />
 
-The white crystals on the pillars are the easiest place to see it. Before, they are bright blobs and the stone around them stays dark. After, each one sits in a warm halo of its own light.
+The white crystals on the pillars show the difference clearly: flat white blobs on dark rock before, steady warm halos after.
 
-A single frame hides the part I was complaining about: how much the image keeps changing when nothing moves. So the next pair is the per-pixel difference between frame 64 and frame 2,048 of each build, times 8. Black means nothing changed.
+A single frame hides ongoing drift, so the next pair magnifies the per-pixel difference between frame 64 and frame 2,048 by eight (pure black means zero change):
 
 <Screenshots
   title="What still changes with nothing moving"
-  sub="Frame 64 against frame 2,048 of the same still shot, the worst of three channels."
+  sub="Frame 64 against frame 2,048 of the same still shot, taking the worst of three colour channels."
   images={[
     {
       src: '/images/voxel-engine/light-hall-before-diff-x8.webp',
@@ -147,7 +143,7 @@ A single frame hides the part I was complaining about: how much the image keeps 
   columns={2}
 />
 
-To check that the edges are the upscaler's jitter and not the light, I rendered both builds once more at native resolution with the jitter off, and once at the vein pose in the level.
+Re-rendering at native resolution without FSR 2 jitter — plus checking the ore-vein pose in the playable level — confirms those remaining thin lines are upscaler jitter rather than lighting drift:
 
 <BarChart
   title="Pixels that change between frame 64 and frame 2,048, nothing moving"
@@ -159,16 +155,16 @@ To check that the edges are the upscaler's jitter and not the light, I rendered 
     { label: 'The vein pose in the level, default look', values: [37.1, 1.0] },
   ]}
   unit="%"
-  note="Measured for this post. At native resolution the new build's frames 64 and 2,048 are byte-identical. Mean difference per pixel in the hall: 5.39 and 1.37 levels in the default look, 5.12 and 0.00 at native; at the vein 3.94 and 0.12."
+  note="At native resolution without jitter, frames 64 and 2,048 of the 11 November build are byte-identical. Mean difference per pixel in the hall: 5.39 vs 1.37 levels with FSR 2, 5.12 vs 0.00 at native; at the vein 3.94 vs 0.12."
 />
 
-What is left in the default look is jitter on silhouettes, and that is the next plan (0061, antialiasing).
+The remaining 10.7 percent in the default look is silhouette jitter, left for a dedicated antialiasing pass.
 
-### The turn the rig never rendered
+### The fast turn the rig never rendered
 
-A still shot is still not what I was looking at on 29 October. I saw the dots when the camera moved. So for this post I wrote a throwaway variant of the still renderer that turns fast. The rig's turn was too slow: the light had time to settle and the dots never showed. The new variant lets the shot settle for 512 frames looking 90 degrees to the side, turns the camera to the hall view over 10 frames, about a sixth of a second at 60 frames per second, and saves the frames right after the turn.
+Still shots missed the dots that broke immersion in motion. Because the rig rotated gently enough for history to settle, I wrote a throwaway variant of the still renderer: settle for 512 frames facing 90 degrees sideways, whip onto the pillars over 10 frames (one-sixth of a second at 60 fps), and dump the frames right after stopping.
 
-Here is the same kind of turn as a clip, at 60 frames per second: the camera turns 90 degrees in a quarter of a second, holds for a second and a quarter, turns back and holds again. The old build is on top, today's below.
+Below is a looped quarter-second 90-degree turn at 60 fps, with 3 November on top and 11 November below:
 
 <Clip
   title="A fast turn, before and after"
@@ -184,10 +180,10 @@ Here is the same kind of turn as a clip, at 60 frames per second: the camera tur
       height: 720,
     },
   ]}
-  note="Rendered headless for this post, frame by frame, with a throwaway copy of the engine's hero example at both commits; encoded with x264 and VP9 at settings that keep the speckle."
+  note="Rendered headless frame by frame with a throwaway copy of the engine's hero example on both builds; encoded with x264 and VP9 at settings that preserve fine speckle."
 />
 
-The stills below are single frames from the same kind of turn, for a closer look.
+Single frames right after the 10-frame whip show the orange and cyan speckles up close:
 
 <Screenshots
   title="Right after a fast turn"
@@ -237,14 +233,12 @@ The stills below are single frames from the same kind of turn, for a closer look
     },
   ]}
   columns={3}
-  note="Rendered for this post with a throwaway copy of the engine's hero example, deleted afterwards. The new build bakes the whole showcase before the first frame; in the window the bake streams in, so a part of the world never seen before can still arrive late."
+  note="The 11 November build precomputes light for the showcase before frame 1; in live flight precomputation streams in around the camera, so newly entered caves can still arrive late."
 />
-
-Those speckles on the left pillar are the bright dots I saw on every move. They are there on the first frame after the turn and still there on frame 16.
 
 <BarChart
   title="How far each frame after the turn is from settled"
-  sub="The share of pixels more than 2 levels away from frame 1,024 of the same build, the full 1280 × 720 frame."
+  sub="Share of pixels more than 2 levels away from frame 1,024 of the same build across the full 1280 × 720 frame."
   series={[{ name: 'before, 3 November' }, { name: 'after, 11 November' }]}
   rows={[
     { label: 'Frame 1', values: [59.2, 28.9] },
@@ -253,187 +247,162 @@ Those speckles on the left pillar are the bright dots I saw on every move. They 
     { label: 'Frame 64', values: [38.4, 11.4] },
   ]}
   unit="%"
-  note="The new build's floor of about 11% is the upscaler's jitter on edges, the same as in the still shot above."
+  note="The 11 November build's floor around 11% is FSR 2 edge jitter, matching the stationary hall measurement above."
 />
 
-This is the strip I suggested to the agents on 5 November. More about that below.
+## Six rounds of turning the same knob
 
-## Turning the same knob
-
-From 27 October to 5 November the light went through six plans, 0047 to 0057. Here they are with what happened to each.
+From 27 October to 5 November, six consecutive efforts tried to calm cave lighting before we changed approach.
 
 <Timeline
-  title="The light plans, 27 October to 11 November"
-  sub="Each plan with its outcome. Dates are when work started or the decision was made."
+  title="Two weeks of cave lighting, 27 October to 11 November"
+  sub="Each lighting attempt and what survived. Dates mark when work began or a ruling changed direction."
   groups={[
     'built and kept',
     'built, then replaced',
     'dropped',
-    'my words that changed the direction',
+    'my rulings that changed direction',
   ]}
   events={[
     {
       when: '27–29 Oct',
-      what: '0047: a 256-frame history for the glowing-rock light',
-      detail: 'Bar met. "It is much better, but still bad."',
+      what: 'Extend screen-space history for glowing-rock light to 256 frames',
+      detail:
+        'Cleared its numeric threshold; bounce lag and bright turn dots remained on screen.',
       group: 1,
     },
     {
       when: '28 Oct',
-      what: '0048: fix a brightness clamp bias in the probe rays',
+      what: 'Remove brightness-clamp bias in probe rays',
       detail:
-        'Never built. Dropped on 4 Nov when the probes stopped carrying the glowing-rock light.',
+        'Never built; dropped on 4 November once probes stopped carrying glowing-rock light.',
       group: 2,
     },
     {
       when: '28 Oct–3 Nov',
-      what: '0049: a rig, then fixes for settling and dots',
-      detail: 'The rig was built; the fixes never were. Dropped.',
+      what: 'Build a headless variance rig and patch dot settling',
+      detail:
+        'The rig shipped; its proposed patches were dropped on 3 November.',
       group: 2,
     },
     {
       when: '29 Oct',
-      what: '"Until the light is fixed, nothing else moves forward"',
+      what: 'Freeze all non-lighting roadmap work until cave light holds still',
       group: 3,
     },
     {
       when: '29 Oct–4 Nov',
-      what: '0051: three experiments side by side',
+      what: 'Compare three accumulation experiments side by side',
       detail:
-        'A world-space cache per voxel face picked; the probes shrink to the lamp bounce.',
+        'World-space per-face cache chosen provisionally; probes restricted to headlamp bounce.',
       group: 1,
     },
     {
       when: '3–4 Nov',
-      what: '0056: what actually moves on the final image',
+      what: 'Separate upscaler jitter from lighting flicker on the final image',
       detail:
-        'Most frame-to-frame jumps are FSR 2 jitter. The emitter cap rejected.',
+        'Confirmed FSR 2 jitter caused most large jumps; emitter brightness cap rejected for magenta blotches.',
       group: 0,
     },
     {
       when: '4–5 Nov',
-      what: '0057: the per-face table as the only store',
+      what: 'Replace screen history entirely with the world-space per-face table',
       detail:
-        'Holds still; dark patches everywhere in motion. "Feels like a wrong way."',
+        'Steady at rest, covered in grainy dark patches during fast cave flight.',
       group: 1,
     },
     {
       when: '5 Nov',
-      what: '"No matter performance, build something that looks really polished"',
+      what: 'Ignore frame budget first: solve the reference picture, then optimize down',
       group: 3,
     },
     {
       when: '5–9 Nov',
-      what: '0059: light baked per chunk at load and at edit',
-      detail: '"I think the quality is finally there!"',
+      what: 'Precompute static light per chunk on load and around digs',
+      detail:
+        'Visual quality finally held up at rest, in flight, and while digging.',
       group: 0,
     },
     {
       when: '10–11 Nov',
-      what: '0060: the bake queue follows the view',
+      what: 'Order the light queue by view and cancel chunks passed in flight',
       detail:
-        'Cancelling passed work kept: "without it everything starts lagging".',
+        'Cancelling passed chunks eliminated heavy frame lag during fast flight.',
       group: 0,
     },
   ]}
-  note="From the plans in docs/plans/done/ of the engine repository and their logs."
+  note="Compiled from closed plan records in the engine repository."
 />
 
-Plan 0051, approved on 29 October, opens with a diagnosis by the architect agent, and it explains the whole week:
+Midway through that week, an architect session pinpointed the trap: every light source except the headlamp was static, yet the renderer re-sampled it randomly every frame into screen pixels (wiped on turns) and exponentially blended probes (never converging). Resting stillness and fast reaction sat at opposite ends of one knob — history length — and every lighting change since day six had simply turned that knob.
 
-> The flicker is structural. Everything on screen except the headlamp is static light, and the renderer re-estimates it with fresh random numbers every frame, then stores the estimate where it cannot hold still: in screen pixels, which lose it on every turn, and in probes blended by an exponential average, which never converges. "Still at rest" and "fast after a change" are the two ends of one knob, the history length, and every plan since 0024 turned that knob.
+Seeing the circle on paper did not get the agents off it. Even after the 29 October rig proved probe gathering owned up to 88 percent of variance, candidates still proposed raising probe retention to 99 percent — despite earlier tests showing 99 percent retention lagged 30 seconds behind a headlamp switch.
 
-Plan 0024 is the lighting plan from day six. A long history gives a still image that reacts slowly; a short one reacts fast and is noisy. For a week the agents had proposed, implemented, measured and closed plans that each moved the history length a bit, in a different place, with a different guard. Each plan was reasonable on its own, and each met its bar or came close. Then the next one turned the same knob again.
+### Three experiments and three visual failures
 
-So the agents could see the circle once it was drawn. They did not step off it on their own. The evidence was there earlier: the rig of 0049 already showed that the probe gather owned most of the variance, and the same plan's list of candidate fixes still had a probe that keeps 99 percent of its old value each update. That is a longer history again. In plan 0047 the same setting had lagged about 30 seconds behind a switch of the lamp.
+Three experimental builds reached my monitor with improved headless numbers and failed human inspection immediately.
 
-### 0051: "first real improvement!"
+**World-space face caching (29 October – 4 November).** A three-way spike tested freezing running means on convergence, caching emissive light per voxel cube face in a world-space hash table, and excluding headlamp light from probes. All three together gave the first dot-free hall view, whereas the face cache alone without bounce light brought back fast-turn dots and slow dig settling in the caves. Headless runs never reproduced the motion dots, leaving verification to my eyes. We kept the face cache provisionally and shrank probes to headlamp bounce alone, knowing the underlying design still needed replacing.
 
-Plan 0051 tested the way out as a spike: three experiments, each switched on by its own setting, read by the rig and then shown to me.
-
-- **A, converge and freeze:** probes and the screen history become running means that converge and then stop updating until something changes.
-- **B, a world-space cache:** the glowing-rock light accumulates per cube face in a hash table keyed by voxel and face, so a turn of the camera loses nothing.
-- **C:** the headlamp's light stops going into the probes.
-
-On 4 November, in the hall, with all three on, I wrote: _"first real improvement! there is no dots"_. With B alone and bounce light off: _"i think i like it… but problem of fast turn is back, also when i dig it takes some time for light to settle in hole"_. Then the runs in the level: _"same problem :("_.
-
-The rig still could not see the dots. The plan's follow-up section says so: _"The owner's dots are not reproduced headless."_ And the log: _"None of these is a dot on every camera move, which is what the owner reports… Phase 4 counts them by eye."_ Phase 4 was me.
-
-The verdict was B, with bounce light off for the glowing rock, and the probes reduced to carrying only the headlamp's bounce. I wrote that _"we clearly are doing something wrong and logic should be redone anyways"_.
-
-### 0056: the magenta blotches
-
-In parallel, plan 0056 asked which of the things that move on the final image are light. Most of the big frame-to-frame jumps turned out to be FSR 2's jitter on silhouettes and on bright emitters. The bright dots I saw on turns were light on creases.
-
-One of its candidates was an emitter cap, a limit on how bright a glowing face can be in the estimate, a standard trick against bright outliers. The numbers said it reduced the jumps. In the window it painted magenta blotches over the cave:
+**Magenta blotches from emitter clamping (3–4 November).** A diagnostic pass traced most large pixel jumps to FSR 2 jitter on silhouettes and bright emitters, while tracing turn dots to unsettled light in surface creases. Capping emitter brightness — a standard outlier clamp — lowered headless jump counts while painting flat pink-magenta blotches over high-contrast cave walls:
 
 <Screenshots
-  title="The emitter cap in the window"
-  sub="My screenshot from plan 0056, step 7: the hall with the cap on. The HUD text is cropped."
+  title="The emitter brightness cap in the live window"
+  sub="4 November: the hall cavern with the emitter cap enabled. The HUD text is cropped."
   images={[
     {
       src: '/images/voxel-engine/light-owner-0056-magenta.webp',
       alt: 'A cyan and orange cave wall with stalactites, covered by flat pink-magenta blotches of different sizes scattered across the rock',
-      caption: 'The cap removed jumps and added blotches',
+      caption:
+        'Clamping reduced numeric frame jumps while painting magenta blotches on high-contrast rock',
       width: 1231,
       height: 605,
     },
   ]}
 />
 
-I rejected it: _"artifacts on high contrast voxels"_.
+In that same pass, smoothed far-normal blending over `[1, 2]` showed seven times more stationary headless jumps than `[2, 6]`, yet looked visibly cleaner in flight. Meanwhile, the agents' slow scripted pan gave temporal history plenty of time to hide noise that normal player movement exposed.
 
-The same plan compared two ranges for the far shading normal, the distance at which far surfaces switch to smoothed shading. Headless, the range [1, 2] had about seven times the still-camera jumps of [2, 6]. I picked [1, 2] in the window: _"i think that far normal 1..2 is the best"_. I went by feel, not by any number, and I no longer remember what exactly decided it. And about the slow scripted pan the agents used to compare them: _"if camera moves slowly like that, its enough time to settle the light, but real players won't be that slow"_.
-
-### 0057: the wrong way
-
-Plan 0057 built on 0051's B: a per-face table as the only store of the glowing-rock light, no screen history at all, a guard in world space and a preload of faces around the camera. It held still, and it met its bars in the hall. Then I flew through the caves:
+**Dark patches across the caves (4–5 November).** Making the world-space per-face table the sole emissive store — dropping screen history and preloading nearby faces — held stationary hall shots rock-solid. Then I flew fast through the caves:
 
 <Screenshots
-  title="The per-face table in the window"
-  sub="My screenshot from plan 0057, step 3a: the vein pose, moving fast. The HUD text is cropped."
+  title="The per-face table in fast flight"
+  sub="5 November: flying rapidly past the ore-vein pose. The HUD text is cropped."
   images={[
     {
       src: '/images/voxel-engine/light-owner-0057-dark-patches.webp',
       alt: 'A brown cave tunnel; the far wall around a glowing ore vein is covered with grainy dark patches where the light has not filled in yet',
-      caption: 'Faces seen for the first time start dark and fill in slowly',
+      caption:
+        'Voxel faces seen for the first time started dark and filled in slowly',
       width: 1280,
       height: 545,
     },
   ]}
 />
 
-_"when I move through caves, I see dark patches everywhere - it settles slowly"_. _"lamp adds nothing really, the picture is so bad it doesnt really matter"_. _"overall feels like a wrong way"_.
+Newly revealed faces started nearly black and filled in slowly, covering walls in grainy dark patches so severe the headlamp barely mattered. During that check I told the agents how to catch slow fill-in headless: pressing `B` in the testbed blasts dig holes all around the camera, forcing light to rebuild everywhere. Diffing a screenshot strip right after repeated `B` bursts — using the pixel-diff tool from the `README` check two days earlier — would have exposed the patches immediately. The agents logged the idea and never ran it. By 5 November I had nearly lost hope.
 
-In that session I also told the agents how to see it themselves. B in the build digs many times at once and blows holes all around the camera, so the light has to rebuild everywhere: _"I suggest take a screenshot strip after multiple press of B button, you can do it - and compare each screen, you will easily see the problem"_. The plan's log records the suggestion and adds: _"recorded, not acted on."_ The agents could render frames and compare them pixel by pixel; they had done exactly that for the README image two days earlier. Nobody did it here, and the strip after B was never rendered. The turn strip above follows the same idea, frames compared after a change, and it was rendered only for this post.
+## 5 November: look first, budget second
 
-By then I was rather frustrated and had almost lost hope.
+When the orchestrator asked whether to patch the face table or redesign in parallel, I asked a question instead: what if we ignored performance completely, built a reference picture that looked genuinely polished, and only afterward cut costs down?
 
-## 5 November: going the other way
+Chasing visual quality and a real-time frame budget simultaneously had kept us trapped. Separating them broke the deadlock.
 
-At the end of the 0057 session the orchestrator asked what to do next. My first answer was _"Both: fix now, design in parallel"_. Then, instead of a verdict, I asked a question:
+On 6 November an unconstrained reference build precomputed emissive light across every visible surface with unbounded ray samples. Startup took 94 to 148 seconds before frame one (versus 1.6 seconds for the face table); standalone ray dispatches cost 36 to 64 nanoseconds per sample instead of the 4.3 to 4.6 nanoseconds measured inside the old combined pass. Nobody could ship a two-minute wait — yet on screen the cave finally held completely still. We had our visual anchor.
 
-> what if we go differently - no matter performance, but build something that would look really polished, then we will see where we can cut performance?
+Every budget cut after that came to my monitor as a scratch build judged against that anchor. Shared seeds failed seam checks and yielded to 512 independent samples; volumetric bricks beat per-face cells, glass filters, and chunk rings; and density tests settled on 8-voxel brick cells storing six directions at 4,096 samples per brick direction, as sparser settings looked noisy. A live streaming queue computed coarse-then-refined light near the camera first, while digs recomputed surrounding rings and faded new light in smoothly.
 
-I asked it to stop going in circles. We had been trying to get the look and fit the budget at the same time, and it was not possible. The other way is sequential: first the look, then the budget.
-
-Plan 0059 did it in that order. First a reference: bake the glowing-rock light for every visible surface with as many samples as it takes, with no budget at all, and see whether that is the look. In Phase 1 the reference bake took 94 to 148 seconds before the first frame, depending on the pose, against 1.6 seconds for the table. The plan had priced a sample at 4.3 to 4.6 nanoseconds, a number read inside the old light pass; in a dispatch of its own a sample cost 36 to 64. Nobody would ship that.
-
-On 6 November I looked at it. The plan asked: _"is this the look to cut down from?"_ My answer: _"(j) yes, this is the look to cut down from"_. I don't remember now what that first look was like. I remember that before these last changes the light was flickering all the time.
-
-Then the cuts, each a scratch build shown to me: 512 independent samples instead of shared seeds; glass as a filter; rings of chunks against single bricks; the brick level with 8-voxel cells and 4,096 samples per brick direction (_"8/4096 is fine, others are too noisy"_); a live queue that bakes what the camera needs first, coarse and then refined; digs that re-bake the rings around them and fade the new light in. Several cuts were dropped on the way because they did not look right. Shared seeds failed their seam bar, and the filter, the per-face cells and the rings went too.
-
-On 8 November the agents wrote a process change into the plan's log: _"For the lighting work until Plan 0059's pick, the eye-gate is the owner's window."_ That is, my check of the running build decides, not the bars. Bar readings and image tests were skipped in the exploring phases. On 10 November this became a general rule of the harness, called exploration mode: in a plan driven by the look, the phases before my check at the screen carry no image tests, and the tests are written after the pick, from the picked look.
+On 8 November my live window check replaced numeric thresholds as the lighting gate. On 10 November that became a permanent harness rule called **exploration mode**: on look-driven work, exploratory phases carry zero automated image assertions, and tests plus thresholds are written afterward from the approved screen look.
 
 **Before: look and budget at once**
 
 <Mermaid
   code={`
 flowchart TB
-  b1["agent drafts a plan with bars"] --> b2["a dev lane implements"]
-  b2 --> b3["headless rig: bar met"]
+  b1["agent drafts a plan with numeric thresholds"] --> b2["implementation session builds it"]
+  b2 --> b3["headless rig: threshold met"]
   b3 --> b4["close review: clean"]
-  b4 --> b5["my check: still bad"]
+  b4 --> b5["my check at the screen: still broken"]
   b5 --> b1
 `}
 />
@@ -443,86 +412,63 @@ flowchart TB
 <Mermaid
   code={`
 flowchart TB
-  a1["reference: no budget, as many samples as it takes"] --> a2["my check: is this the look?"]
-  a2 --> a3["cut one thing"]
+  a1["reference build: no budget, as many samples as needed"] --> a2["my check: is this the look?"]
+  a2 --> a3["cut one cost"]
   a3 --> a4["my check: still the look?"]
   a4 -- "yes" --> a3
-  a4 -- "picked" --> a5["tests and bars written from the picked look"]
+  a4 -- "picked" --> a5["tests and thresholds written from the picked look"]
 `}
 />
 
-On 9 November, in the window, with digging: _"i think the quality is finally there! there is a slight change when flying fast, but its not too bad"_, and _"dig is fine"_. Phase 14 deleted the per-face table, the preload and everything that fed them. Version 0.44.0.
+On 9 November, fast flight and digging held together cleanly, and version 0.44.0 deleted the per-face table and preload code.
 
 ## What the light is now
 
-The static light is no longer estimated every frame. It is computed once, when a chunk loads or changes, and stored.
+Static emissive light is computed once when a chunk loads or a dig edits terrain, stored per chunk, and read deterministically every frame with zero random numbers and zero screen history.
 
 <Mermaid
   code={`
 flowchart TB
-  load["a chunk loads, or a dig changes it"] --> queue["live queue: bake what the camera needs first, coarse, then refine; cancel work the flight has passed"]
-  queue --> store["per-chunk store: each 8-voxel cell keeps light from six directions, 4,096 samples a brick direction"]
+  load["a chunk loads, or a dig changes it"] --> queue["live queue: compute what the camera needs first, coarse then refined; cancel chunks passed in flight"]
+  queue --> store["per-chunk store: each 8-voxel cell keeps light from six directions, 4,096 samples per brick direction"]
   store --> read["every frame: read the store, no random numbers"]
-  lamp["headlamp: shaded exactly per pixel"] --> den["denoiser: only the lamp's part"]
-  probes["probes: only the lamp's bounce"] --> comp
+  lamp["headlamp: shaded per pixel"] --> den["denoiser: only the headlamp"]
+  probes["probes: only the headlamp's bounce"] --> comp
   read --> comp["composite"]
   den --> comp
 `}
 />
 
-Against the first diagram: the random estimate per pixel per frame is gone for everything that does not move, and the screen history for the glowing rock is empty. The probes, which owned most of the flicker, carry only the headlamp's bounce now. The store is baked as if every glowing block had brightness 1 and scaled when it is read, so making a material glow brighter re-bakes nothing. The headlamp is still random every frame, because it moves, and its noise goes through the denoiser as before.
+Probes now carry only bounce light from the moving headlamp, and the denoiser filters only headlamp rays. Stored chunk light is normalized to unit emitter brightness and scaled on read, so tuning a material's glow requires no recomputation.
 
-On 29 October I could count to five while the light settled. Now a dig at the vein settles in 7 frames, 147 milliseconds, with no frame over 33 ms. The light baked on the RTX and on the Radeon is the same to within 0.204 of one brightness level. And the whole frame at rest got cheaper in the hall; at the far pose it stayed the same, 14.63 against 14.64 ms on the RTX.
+Where I once counted to five waiting for light to settle, a dig beside the ore vein now converges in 7 frames (147 milliseconds), with no frame over 33 milliseconds. RTX 3080 and Radeon Cezanne renders match within 0.204 of one brightness level. Resting hall frame times dropped sharply on both GPUs, while the distant pose stayed flat at 14.63 versus 14.64 milliseconds on the RTX:
 
 <BarChart
-  title="The whole frame at rest in the hall"
-  sub="The per-face table of plan 0057 against the baked bricks of plan 0059. Headless, native resolution, lamp off; the RTX at 2530 × 1378, the Cezanne at 1280 × 720."
-  series={[{ name: 'per-face table (0057)' }, { name: 'baked bricks (0059)' }]}
+  title="Whole frame time at rest in the hall"
+  sub="World-space per-face table against precomputed per-chunk bricks. Headless, native resolution, headlamp off; RTX at 2530 × 1378, Cezanne at 1280 × 720."
+  series={[{ name: 'per-face table' }, { name: 'precomputed bricks' }]}
   rows={[
     { label: 'RTX 3080 Laptop', values: [27.311, 17.031] },
     { label: 'Cezanne (integrated Radeon)', values: [91.145, 32.739] },
   ]}
   unit=" ms"
-  note="From plan 0059's log, Phase 7a."
+  note="Measured headless at rest with the headlamp off."
 />
 
-Not everything was met, and the plan says so. The target for the first frame was 3 seconds; when I ran the build it was 2.2 to 11.6 seconds. The denoiser's line of 3.0 ms was missed. Both are written in the plan as misses. And a brick the queue has not reached yet still renders black, which on the slow adapter means _"after several seconds distant caves still black"_, as I wrote on 11 November. That is the next plan, 0067: a summary of light per block, so that a brick with no value yet takes its light from the block around it instead of showing black.
+Three targets missed and were logged plainly: first-frame startup ran 2.2 to 11.6 seconds against a 3-second target, the denoiser missed its 3.0-millisecond budget, and uncomputed distant bricks still render black for several seconds on slower GPUs until a coarse block-level fallback lands.
 
-### 0060: the queue by the view
-
-The last light plan of the period came from my check at the end of 0059: _"in long distance, light is not recalculated until I come closer"_, and _"We should be able to cancel it when camera passed"_. Plan 0060 did both. The queue orders work by where the camera looks, and it cancels work for chunks a flight has already passed.
-
-Ordering by view made no visible difference, in the readings or for me. Cancelling did: _"without it everything starts lagging, so keep it"_. Version 0.45.0 on 11 November.
+A final pass on 10–11 November (version 0.45.0) ordered the queue by camera view and cancelled pending work for chunks already passed in flight. View ordering changed little, whereas cancelling passed chunks eliminated fast-flight lag.
 
 ## The limit
 
-I was looking for the place where agents stop. In this work there were three parts to it.
+I wanted to find where coding agents stop. In this fight, that wall had three parts that reinforced each other.
 
-**They could not see it.** The agents judge a picture through the numbers they decide to compute and the frames they decide to render. The model can read an image. But it looks only at what a plan tells it to render, and no plan rendered a fast turn the way I fly. Twice the logs say it outright: _"not reproduced headless"_, _"counts them by eye"_. The strip above needed one throwaway example and a 10-frame turn, once someone decided to look.
+**They could not see motion defects.** Models can inspect still images, yet an agent sees only the frames a plan renders. Because automated checks ran stationary poses or slow pans, fast-turn dots never existed in their data. Catching them headless took one throwaway 10-frame camera whip once a human knew to look.
 
-**They could not decide what is good.** Every bar the agents proposed was relative to what existed. "Nothing changes when nothing moves" is something I decided, and the rig had no way to measure its way to it. The magenta blotches, the far normal with seven times the jumps, the reference that took two and a half minutes to a first frame: each time the number and the picture disagreed, and I had to say which one wins.
+**They could not define good.** Every agent threshold was relative to prior builds. Demanding zero pixel change at rest was my decision, not something a variance rig could derive. Whenever numbers and the picture disagreed — magenta blotches, seven-fold still jumps on the cleaner far-normal blend, or a two-minute reference render that finally looked right — a person at the monitor had to choose.
 
-**They went in circles.** Six plans, each reasonable, each turning the history length. The architect agent's diagnosis was right, but it came after a week of work and after my rule that nothing else moves until the light is fixed. The change from "look and budget at once" to "look first, then budget" came from my question.
+**They went in circles.** Six attempts turned the same history-length knob. Even after an architect session named the structural conflict, proposed fixes kept lengthening probe retention until I froze the roadmap and switched to look first, budget second. Blind to the motion defect, the agents kept iterating on variants that improved the headless metric they could see.
 
-The three feed each other. Without seeing the defect you can't judge a fix, and without judging a fix you try the next variant of the same fix, because each variant improves the number you can see.
+Outside that visual boundary, the exact same harness moved at full speed across those two weeks. Non-visual tasks — making contour surfaces watertight and defaulting to plain cubes with FSR 2, reading GPU timers via non-blocking ring buffers under Hyprland (cutting median RTX frames from 13.0–17.2 ms to 10.6–13.5 ms and software-adapter stalls over 300 frames from 608 to zero), splitting ten-second tests out of the main gate, removing audio callback allocations, and landing fixed-point keyframe entity rigs — went smoothly through planning, review, and merge.
 
-Everything else in these two weeks went the usual way. Once the look was picked, the cuts were implemented fast and measured honestly, and the misses were written down. The surface fix, the queue, the frame pacing and the test cost all went through plan, lanes, review and close. The limit is narrow. It is exactly where the answer depends on a person looking at a moving picture and deciding whether it is right.
-
-The harness has changed around it. Exploration mode is now a rule: for a plan driven by the look, my check at the screen comes before the tests, and the tests are written from what I picked.
-
-## The rest of the two weeks
-
-- **The surface (0050, 0053, 0054), 31 October and 3 November.** The dark wedges and bright triangles from the 29 October session were cracks in the contour surface. Plan 0050 found them with a spike and closed them; I saw them gone. Plan 0053 tried to melt features one voxel wide into the smooth surface, and in the window I saw _"same problem"_. Plan 0054 built a smoother surface from a voxel density field, which costs about three times the GPU frame and stays optional. Plain cubes became the default look.
-- **Clarity (0055), 3 November.** Procedural surface detail was removed from the default look, FSR 2 became the default upscaler (_"fsr2 stays"_), and the far shading normal was added.
-- **Frame pacing in the windowed build (0064), 11 November.** The windowed build now runs as fast as it can instead of following the compositor's pace, timers and counters are read through ring buffers so the CPU never waits for the GPU, and the world sync gets a time budget. Under Hyprland on the RTX the median frame went from 13.0–17.2 ms to 10.6–13.5 ms, and over 300 frames on the software adapter the blocking GPU reads went from 608 to 0. My words on the level after it: _"picture looks fine once all light and aliasing settles, but lagging, fps are low"_. So there is more to do.
-- **Test cost (0066), 10 to 11 November.** The tests that take more than 10 seconds moved to a separate long run; the main test gate runs in 505 seconds against a 12-minute budget.
-- **A hot-path pass (0044), 10 to 11 November**, on a side lane: the audio callback no longer frees or clears anything large, and smaller fixes in the world, simulation and network code.
-- **Entities (0062, 0063), drafted on 10 November.** Voxel models made of rigid parts, keyframe animation computed in fixed-point arithmetic, rigs as text files. The first phases merged on 11 November; I confirmed the rest pose and that the rig's z axis points up.
-
-## What is next
-
-The open light work: 0067, a bake budget per second instead of a slice per frame, and no black where light is missing; 0061, antialiasing under the baked light, for the edges that still change in the difference images above; 0065, waste in the bake; and 0058, moving lights as a list of analytic lights, approved but not built. After those come the entities, and then the outdoor milestone that was supposed to start two weeks ago.
-
-## How it was run
-
-The harness is the one from the last post: an orchestrating session, plan lanes each in its own worktree, a GPU lock, phases marked `human` that stop at a runner script and wait for my check, a fresh architect agent reviewing every close. Two things changed. For plans driven by the look, exploration mode moved the tests after my pick. And what I say at the screen now goes into the repository verbatim, for the light in a file of its own (`LIGHT-FEEDBACK.md`), so the next plan can read it.
+The limit is narrow: it sits wherever progress depends on watching a moving picture and judging whether it looks right. Around it, exploration mode is now standard — my live screen check comes before any visual tests are written, and every window observation goes straight into a repository feedback file so the next session starts from what human eyes saw.
