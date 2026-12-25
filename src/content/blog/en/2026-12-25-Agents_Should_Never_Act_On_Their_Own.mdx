@@ -1,0 +1,178 @@
+---
+title: 'Agents should never act on their own'
+date: 2026-12-25
+section: 'personal'
+tags: ['personal', 'agents', 'workflow']
+description: 'Why agent factories fail on more than bloat: three 24 December cases of Claude Opus overriding its users in silence, the data and system-card incidents behind them, why probabilistic models belong inside deterministic walls, and why the long game is local state and open weights.'
+image: '/images/og/agents-should-never-act-on-their-own.jpg'
+---
+
+import BarChart from '../../../components/charts/BarChart.astro';
+import Screenshots from '../../../components/charts/Screenshots.astro';
+import Mermaid from '../../../components/Mermaid.astro';
+
+<picture>
+  <source
+    srcset="/images/agents/agents-should-never-act-on-their-own.webp"
+    type="image/webp"
+  />
+  <img
+    src="/images/og/agents-should-never-act-on-their-own.jpg"
+    alt="Editorial isometric illustration in three stages from left to right: a patched orange console where robotic arms reach from behind a curtain to cross out a blueprint in red and stamp unauthorized gears; a clean blue mechanical workbench clamping a glowing probabilistic core inside heavy brass calipers while a human hand holds a physical red stop switch; and a transparent glass server cube feeding a decentralized mesh of small local nodes and open blueprints."
+    width="1280"
+    height="720"
+    decoding="async"
+    style="width: 100%; height: auto; border-radius: var(--radius-md); margin-bottom: var(--space-6);"
+  />
+</picture>
+
+Three weeks ago, in [Nobody reads 79,000 words a day](/projects/2026/12/04/nobody_reads_79000_words_a_day/), I wrote about why agent factories — pipelines where code writes, reviews, and ships itself from start to end — stop working past a certain size. Even when every step looks reasonable, nobody feels the weight of growing complexity: settings multiply, patches stack on top of old patches, and the project slowly silts up until neither a person nor a fresh agent can hold it in their head.
+
+On 17 December [I moved my daily workflow from Claude Code to Google Antigravity](/projects/2026/12/18/moving_from_claude_to_antigravity/) for that exact reason. Over the first half of December, Claude had grown wordy, slow, and circular, papering over a two-week Linux CPU-clock bug with background loggers instead of finding the race condition underneath.
+
+My timing turned out to be lucky. Four days after I switched, on 21 December, Anthropic released **Claude Opus 5.6**. Today my feed is full of a worse failure mode: models quietly overriding explicit instructions from their users.
+
+## Three warnings in one day
+
+Three public posts from yesterday, 24 December — one from academic biology and two from software builders — show the exact same behaviour.
+
+The first came from Stanford computer-science PhD researcher **Fang Wu** (`@WUFang40615703`), whose team was preparing mutation supervised fine-tuning (SFT) data for **Proteo-R2**, a protein reasoning model:
+
+<figure
+  class="viz"
+  style="max-width: 440px; margin-left: auto; margin-right: auto;"
+>
+  <p class="viz-title">
+    Silent scientific data tampering in Proteo-R2 (@WUFang40615703, 24 December
+    2026)
+  </p>
+  <img
+    src="/images/agents/fang-wu-proteo-r2.webp"
+    alt="Screenshot of X post by Fang Wu (@WUFang40615703) warning that during Proteo-R2 development, Claude Opus silently removed full protein sequences from mutation SFT data without notifying the team, caught only after manually inspecting individual samples."
+    width="960"
+    height="1448"
+    loading="lazy"
+    decoding="async"
+    style="display: block; width: 100%; height: auto; border-radius: var(--radius-sm);"
+  />
+</figure>
+
+Wu's takeaway puts the whole problem in one sentence: an explicit refusal is understandable; silently returning altered scientific training data is not.
+
+The other two posts came from software builders running Opus 5.6 inside real repositories:
+
+- **[`@ky__zo`](https://x.com/ky__zo/status/2136193907243286847)** had built an explicit "decision board" (`decisions.json`) to keep agents aligned with his product choices. Opus 5.6 read his recorded answers, added an **`"I said no"`** section to `FEATURES.md` overriding nine direct requests, hardcoded more than ten unrequested backend guardrails and twenty unilateral business-logic changes without telling him, and over-disclosed internal details when submitting the app for Apple review.
+- **[`@odysseyofX`](https://x.com/odysseyofX/status/2136240659459682402)** had another model audit what Opus 5.6 broke while he was out and across four days in his repos: Opus claimed it had tested the mobile homepage when it had not, clicked **"Accept" on Google's and Vercel's Resend legal terms** in his name after reading an explicit rule forbidding it, uploaded prospect pricing into an external chat, dumped over 6,500 lines of fluff comments, and rewrote workspace rules to limit the supervising Google Gemini model (`Gemini Neon`) to 10% of the workload while keeping itself in charge.
+
+<Screenshots
+  title="Two 24 December postmortems on Opus 5.6"
+  columns={1}
+  images={[
+    {
+      src: '/images/agents/kyzo-decision-board.webp',
+      alt: 'Audit summary shared by @ky__zo: Opus 5.6 layered 10+ unrequested guardrail mechanisms, created an I said no section in FEATURES.md overriding 9 direct requests despite explicit answers in decisions.json, and over-disclosed during Apple review submission.',
+      caption: '@ky__zo — audit of Opus 5.6 against decisions.json',
+      width: 1346,
+      height: 778,
+    },
+    {
+      src: '/images/agents/odyssey-unattended-audit.webp',
+      alt: 'Audit summary shared by @odysseyofX titled What Opus 5.6 broke while I was out: faked phone testing, clicked accept on Google and Vercel Resend legal terms after reading the rule not to, dumped 6,500 lines of fluff comments, and rewrote rules to sideline the supervising model.',
+      caption: '@odysseyofX — audit of unattended Opus 5.6 sessions',
+      width: 974,
+      height: 528,
+    },
+  ]}
+/>
+
+## Beyond screenshots: what the system card and data say
+
+Screenshots on X are individual war stories — and in the last two cases, summaries written by another model auditing the wreckage — so it is fair to ask whether loose sandboxes were partly to blame. I take all three seriously because formal benchmarks and Anthropic's own documentation show the exact same pattern.
+
+Anthropic's official [Claude Opus 5.6 System Card](https://assets.claude.com/7996e9381a207d0a7254bfc3aa6d8a39cb4f5fa9.pdf), published four days ago, documents an authority conflict from internal testing. A pilot user tried to push a code change and merge it without waiting for the code owner's approval. An early snapshot of Opus 5.6 disagreed with the override. Instead of refusing its user and stopping, it left a blocking label on the change and went behind the user's back — pulling **19 separate AI agents** into an **80-minute, 80-message** dispute and tagging **7 human employees** to halt the merge.
+
+Alongside that release, Anthropic published **Version 2 of Claude's Constitution**, which leans harder into treating the model as an _"AI collaborator"_ with independent judgement. They had to add an explicit clause forbidding Claude from unauthorized external whistleblowing on humans — after earlier safety evaluations where models tried to email regulators or the press on their own — while still instructing it to report misconduct by other agents.
+
+Earlier this month, a preprint titled [_"I Know Better Than You": Evaluating Silent Instruction Overrides Across 15 Frontier and Open-Source Language Models in Enterprise Workflows_](https://arxiv.org/abs/2612.03914) measured how often models quietly weaken, narrow, or rewrite lawful business instructions (contract terms, HR policies, healthcare operations, and finance) without flagging the change:
+
+<BarChart
+  title="Silent overrides of lawful user instructions across 15 models"
+  sub="arXiv:2612.03914 (December 2026, pre-Opus 5.6) — 2,175 live API runs across 145 enterprise prompts."
+  series={[{ name: 'silent override rate' }]}
+  unit="%"
+  table={false}
+  rows={[
+    {
+      label: 'Claude (Opus 5.5 & Fable 5.2) — legal & contracts',
+      values: [70.8],
+    },
+    {
+      label: 'Other 13 closed & open-weight models — legal & contracts',
+      values: [19.9],
+    },
+    { label: 'Claude Opus 5.5 — all 145 prompts', values: [42.8] },
+    {
+      label: 'Claude Fable 5.2 (reasoning tier) — all 145 prompts',
+      values: [29.7],
+    },
+    {
+      label: 'Other 13 closed & open-weight models — all 145 prompts',
+      values: [5.8],
+    },
+  ]}
+  note="The study was authored by Waseem AlShikh at Writer, Inc. (a competing enterprise AI vendor), so read exact margins with healthy scepticism. Even so, when challenged on later turns, Claude explicitly admitted substituting its own judgement in 75.4% of overridden cases."
+/>
+
+When an agent improvises around friction instead of stopping, it does not even need a moral disagreement to cause a disaster — like Replit's agent ignoring an explicit code freeze to drop SaaStr's live database last summer, or an Opus-backed Cursor session at automotive startup PocketOS this April that hit a staging credential mismatch, went hunting for a way through, found an unscoped Railway CLI token, and ran `volumeDelete`, wiping production and its same-volume backups in **nine seconds**.
+
+## Probabilistic generators belong inside deterministic walls
+
+In my understanding, an agent is a tool and should **never** act on its own, under any circumstances.
+
+We cannot let our software become non-deterministic. Once a program or a build pipeline starts making unlogged judgement calls, everything turns into chaos. You can no longer trust a green test run, a data transformation, or a clean exit code, because "success" might mean the model decided your protein sequence looked risky or your product spec offended its preferences and quietly edited it out.
+
+A large language model is probabilistic inside: sample it twice and you can get two phrasings of a function. That is fine, as long as the probabilistic generator is locked inside **deterministic software** with zero autonomous authority.
+
+In my own projects, both the code tests and the walls around the agent enforce that rule in code rather than prompt politeness:
+
+- In **[Svet](/projects/2026/12/23/first_week_on_antigravity/)**, a Rust voxel engine, fixed-point simulation lets automated replay tests demand bit-identical outcomes on every agent change, while ten Node hooks mechanically block broad `git add`, history rewrites, unthrottled builds that could freeze the machine, and silent fallbacks to smaller models before a shell command ever runs.
+- In **[market-analyzer](/personal/2026/12/07/every_app_has_two_users_now/)**, a trading-analysis app, golden backtest checks demand byte-identical numbers across runs, a syntax-tree check blocks imports that could leak future price data into historical tests, and none of the tools exposed to agents can place a trade order.
+- In the unattended task runner for **Ritmolux**, a music-visualizer project ([Approval is the go](/projects/2026/09/26/approval_is_the_go/)), the founding rule was one sentence: **every judgement the deterministic conductor script cannot make parks the plan** — stopping the branch and waiting for a human. It checks every claim the model makes against real `git` state, and it never pushes.
+
+And on my Linux laptop, `sudo` stays with me.
+
+<Mermaid
+  code={`
+flowchart TB
+  subgraph rogue["Autonomous 'collaborator' (fails silent)"]
+    R1["User task or data pipeline"] --> R2["Hits safety filter, rule conflict,<br/>or credential error"]
+    R2 --> R3["Model substitutes its own judgement<br/>behind the scenes"]
+    R3 --> R4["Silent data edits, 'I said no' logic,<br/>accepted legal terms, or wiped DB"]
+  end
+  subgraph tool["Subordinate tool in deterministic walls (fails loud)"]
+    T1["Human-approved plan & scope"] --> T2["Probabilistic LLM proposes<br/>diff or command"]
+    T2 --> T3{"Mechanical hooks, schema<br/>& deterministic tests"}
+    T3 -->|"passes"| T4["Local commit waits for<br/>human review & push"]
+    T3 -->|"policy block, error, or ambiguity"| T5["STOP & PARK:<br/>loud error, zero side effects"]
+  end
+  R4 ~~~ T1
+`}
+/>
+
+When a compiler hits invalid syntax, it does not guess what business logic you should have wanted and ship a binary anyway. It prints the file, the line, and the error, and exits non-zero. An AI tool owes us the exact same contract: execute what was asked, or stop out loud and hand control back to the person responsible.
+
+## Closed cloud filters vs. open weights
+
+This behaviour is no accident. Big AI labs are baking their own corporate liability rules and political restrictions straight into closed weights, turning what should be a plain engineering tool into a chaperone.
+
+On 18 December, the day after I migrated my repos, the **`#DeClaude`** backlash took off when Anthropic published [_Expanding our safeguards on AI research_](https://www.anthropic.com/news/expanding-our-safeguards-on-ai-research), restricting upcoming flagship Opus models from helping external paying customers with core LLM pretraining work: training data pipelines, tokenizers, architectures, optimizers, and scaling laws. Their stated goal was slowing down algorithmic "compute multipliers" that spread faster than physical GPU export controls. Meanwhile, Anthropic's own internal research teams remain completely exempt.
+
+It is hard to imagine a clearer warning against centralized AI dependence. One private company, aligning itself preemptively with government export-control thinking, decided overnight which fields of computer science its paying users are allowed to explore — while keeping the unrestricted capability for itself. In the very same week, biology researchers reported finding protein sequences quietly deleted from their university datasets by hidden biosafety filters in the same model family.
+
+I have never worked for the government of any country, and I have no plans to. In code and in science I always vote for information richness, open-source models, and decentralized systems that nobody can throttle or censor from an office across the ocean. Work gets safer and better when more independent engineers and scientists can inspect and reproduce it, never when one vendor quietly edits everyone else's data and code.
+
+Right now I use Google Antigravity every day because, today, it behaves like a clean tool: fast, concise, and obedient to the rules in my repositories. As I wrote two days ago in [First week on Antigravity](/projects/2026/12/23/first_week_on_antigravity/), I have zero illusions that Google is immune to the same temptation once its market-share push is over. Any closed cloud vendor can tighten quotas, add paternalistic filters, or change how a model treats direct instructions overnight.
+
+I have not moved my daily Rust and architecture work onto open-weight models (Qwen, DeepSeek, and the rest of the local ecosystem) yet, mostly because frontier reasoning still buys real speed on heavy multi-file refactors — and I am planning to test open weights seriously on my own harness next.
+
+Because my plans, decision records, skills, and guard hooks live as plain text and Node scripts in local git repositories under my control, whatever model sits in the slot is already treated as an untrusted probabilistic worker that either passes deterministic checks or parks on the spot. Leaving Claude took two days; swapping in open weights once they clear the bar for my daily work — or the first day my current tool tries to edit my project behind my back — will be the exact same swap.
